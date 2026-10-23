@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#f2efe6">
-  <meta name="description" content="DDL Radar：每门课一个雷达扇区，越靠近圆心截止越近。支持添加、搜索、删除和按截止时间排序，数据只保存在本地浏览器。">
+  <meta name="description" content="DDL Radar：每门课一个雷达扇区，越靠近圆心截止越近。支持添加、搜索、删除和按截止时间排序，数据由本地 FastAPI + SQLite 后端保存。">
   <title>DDL Radar · 截止日期雷达</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23191713'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='%23f2efe6' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='11' fill='none' stroke='%23f2efe6' stroke-width='1.5' opacity='.55'/%3E%3Cpath d='M32 32L48 21' stroke='%23f4512c' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='45' cy='23' r='4' fill='%23f4512c'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="styles.css">
@@ -25,16 +25,16 @@
           </span>
           <span class="brand-copy">
             <span class="brand-wordmark">DDL RADAR</span>
-            <span class="brand-version">v0</span>
+            <span class="brand-version">v1</span>
           </span>
         </div>
 
         <div class="top-meta">
           <span class="today-label" id="todayLabel">—</span>
           <span class="top-divider" aria-hidden="true"></span>
-          <span class="save-state">
+          <span class="save-state is-loading">
             <span class="save-dot" aria-hidden="true"></span>
-            <span id="saveText">已在本地保存</span>
+            <span id="saveText">正在连接后端…</span>
           </span>
         </div>
       </div>
@@ -140,7 +140,7 @@
             >
           </div>
 
-          <button class="add-button" type="submit">
+          <button class="add-button" id="addButton" type="submit">
             <span>加入雷达</span>
             <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
               <circle cx="10" cy="10" r="8.5" stroke="currentColor" opacity=".55"/>
@@ -274,14 +274,14 @@
     </main>
 
     <footer class="site-footer">
-      <span>本地优先 · 数据只保存在当前浏览器</span>
-      <span class="footer-mark">DDL RADAR / v0</span>
+      <span>FastAPI + SQLite · 数据保存在本地后端</span>
+      <span class="footer-mark">DDL RADAR / v1</span>
     </footer>
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true">
     <span class="toast-message" id="toastMessage">已删除</span>
-    <button class="toast-undo" id="undoButton" type="button">撤销</button>
+    <button class="toast-undo" id="undoButton" type="button" hidden>撤销</button>
   </div>
 
   <script src="app.js"></script>

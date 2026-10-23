@@ -226,6 +226,12 @@ svg {
   box-shadow: 0 0 0 3px rgba(51, 117, 86, 0.1);
 }
 
+.save-state.is-loading .save-dot {
+  background: var(--amber);
+  box-shadow: 0 0 0 3px rgba(229, 174, 50, 0.12);
+  animation: signal-pulse 1.8s ease-out infinite;
+}
+
 .save-state.is-error {
   color: var(--danger);
 }

@@ -120,3 +120,12 @@ def test_static_frontend_is_served(client):
     assert response.status_code == 200
     assert "DDL Radar" in response.text
     assert "<main>" in response.text
+
+
+def test_html_title_is_stored_and_returned_verbatim(client):
+    title = "安全测试 <script>alert(1)</script>"
+    response = client.post("/api/deadlines", json=make_payload(title=title))
+
+    assert response.status_code == 201
+    assert response.json()["title"] == title
+    assert client.get("/api/deadlines").json()[0]["title"] == title

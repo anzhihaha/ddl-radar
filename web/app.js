@@ -1,9 +1,8 @@
 "use strict";
 
 (() => {
-  const STORAGE_KEY = "ddl-radar-v0";
+  const API_BASE = "/api/deadlines";
   const DAY_MS = 24 * 60 * 60 * 1000;
-  const HOUR_MS = 60 * 60 * 1000;
   const WEEKDAYS = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
   const STATUSES = ["overdue", "critical", "soon", "safe"];
   const BADGE_LABELS = {
@@ -53,6 +52,7 @@
 
   const els = {
     form: document.querySelector("#addForm"),
+    addButton: document.querySelector("#addButton"),
     title: document.querySelector("#taskTitle"),
     course: document.querySelector("#taskCourse"),
     courseOptions: document.querySelector("#courseOptions"),
@@ -114,11 +114,24 @@
 
   init();
 
-  function init() {
-    loadState();
+  async function init() {
     els.dueAt.value = getDefaultDueValue();
     bindEvents();
     els.toast.inert = true;
+    els.undoButton.hidden = true;
+    setConnectionState("loading");
+    render();
+
+    try {
+      const records = await fetchDeadlines();
+      state.items = records.map(normalizeApiItem).filter(Boolean);
+      setConnectionState("online");
+    } catch (error) {
+      console.error("DDL Radar: backend connection failed.", error);
+      setConnectionState("offline");
+      showMessageToast("无法连接后端，请先启动 FastAPI 服务。");
+    }
+
     render();
     tick();
     window.setInterval(tick, 1000);
@@ -127,6 +140,99 @@
         tick();
       }
     });
+  }
+
+  async function requestJson(path, options = {}) {
+    const headers = {
+      Accept: "application/json",
+      ...(options.headers || {}),
+    };
+
+    if (options.body !== undefined && !headers["Content-Type"]) {
+      headers["Content-Type"] = "application/json";
+    }
+
+    let response;
+
+    try {
+      response = await fetch(path, { ...options, headers });
+    } catch (error) {
+      throw new Error("网络请求失败，请确认后端已启动。");
+    }
+
+    if (!response.ok) {
+      let message = `请求失败（${response.status}）`;
+
+      try {
+        const body = await response.json();
+        if (typeof body.detail === "string") {
+          message = body.detail;
+        } else if (Array.isArray(body.detail)) {
+          message = "提交内容不合法，请检查标题、课程和截止时间。";
+        }
+      } catch (error) {
+        // Keep the status-based fallback when the response is not JSON.
+      }
+
+      const apiError = new Error(message);
+      apiError.status = response.status;
+      throw apiError;
+    }
+
+    if (response.status === 204) {
+      return null;
+    }
+
+    return response.json();
+  }
+
+  function fetchDeadlines() {
+    return requestJson(API_BASE, { cache: "no-store" });
+  }
+
+  function createRemoteDeadline(payload) {
+    return requestJson(API_BASE, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  function deleteRemoteDeadline(id) {
+    return requestJson(`${API_BASE}/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+  }
+
+  function normalizeApiItem(raw) {
+    if (!raw || typeof raw !== "object") {
+      return null;
+    }
+
+    const due = Number(raw.due);
+    if (!Number.isFinite(due)) {
+      return null;
+    }
+
+    const createdAt = Number(raw.createdAt);
+    return {
+      id: String(raw.id),
+      title: String(raw.title || ""),
+      course: String(raw.course || "未分类"),
+      due,
+      createdAt: Number.isFinite(createdAt) ? createdAt : Date.now(),
+    };
+  }
+
+  function setConnectionState(status) {
+    const isLoading = status === "loading";
+    const isOffline = status === "offline";
+
+    els.saveState.classList.toggle("is-loading", isLoading);
+    els.saveState.classList.toggle("is-error", isOffline);
+    setText(
+      els.saveText,
+      isLoading ? "正在连接后端…" : isOffline ? "后端连接失败" : "后端已连接"
+    );
   }
 
   function bindEvents() {
@@ -185,7 +291,7 @@
     });
   }
 
-  function handleAdd(event) {
+  async function handleAdd(event) {
     event.preventDefault();
     clearFormError();
 
@@ -213,38 +319,66 @@
       return;
     }
 
-    const item = {
-      id: createId(),
-      title: title.slice(0, 100),
-      course: getCanonicalCourseName(course),
-      due,
-      createdAt: Date.now(),
-    };
+    els.addButton.disabled = true;
 
-    state.items.push(item);
-    newlyAddedId = item.id;
-    els.search.value = "";
-    persist();
-    render();
+    try {
+      const created = normalizeApiItem(
+        await createRemoteDeadline({
+          title: title.slice(0, 100),
+          course: getCanonicalCourseName(course),
+          due,
+        })
+      );
 
-    els.title.value = "";
-    els.title.focus({ preventScroll: true });
+      if (!created) {
+        throw new Error("后端返回了无法识别的数据。");
+      }
+
+      state.items.push(created);
+      newlyAddedId = created.id;
+      els.search.value = "";
+      setConnectionState("online");
+      render();
+
+      els.title.value = "";
+      els.title.focus({ preventScroll: true });
+    } catch (error) {
+      console.error("DDL Radar: create failed.", error);
+      setConnectionState(error.status ? "online" : "offline");
+      showFormError(`保存失败：${error.message}`, els.title);
+    } finally {
+      els.addButton.disabled = false;
+    }
   }
 
   function handleSort() {
     state.sort = state.sort === "asc" ? "desc" : "asc";
-    persist();
     render();
   }
 
-  function deleteItem(id, restoreKeyboardFocus) {
+  async function deleteItem(id, restoreKeyboardFocus) {
     const index = state.items.findIndex((item) => item.id === id);
     if (index === -1) {
       return;
     }
 
-    const [removedItem] = state.items.splice(index, 1);
-    persist();
+    const removedItem = state.items[index];
+
+    try {
+      await deleteRemoteDeadline(id);
+    } catch (error) {
+      console.error("DDL Radar: delete failed.", error);
+      setConnectionState(error.status ? "online" : "offline");
+      showMessageToast(`删除失败：${error.message}`);
+      return;
+    }
+
+    const currentIndex = state.items.findIndex((item) => item.id === id);
+    if (currentIndex !== -1) {
+      state.items.splice(currentIndex, 1);
+    }
+
+    setConnectionState("online");
     render();
     showUndoToast(removedItem);
 
@@ -265,21 +399,40 @@
     }
   }
 
-  function undoDelete() {
+  async function undoDelete() {
     if (!pendingDelete) {
       return;
     }
 
     const item = pendingDelete;
-    if (!state.items.some((entry) => entry.id === item.id)) {
-      state.items.push(item);
-    }
+    els.undoButton.disabled = true;
 
-    newlyAddedId = item.id;
-    pendingDelete = null;
-    persist();
-    render();
-    hideToast();
+    try {
+      const recreated = normalizeApiItem(
+        await createRemoteDeadline({
+          title: item.title,
+          course: item.course,
+          due: item.due,
+        })
+      );
+
+      if (!recreated) {
+        throw new Error("后端返回了无法识别的数据。");
+      }
+
+      state.items.push(recreated);
+      newlyAddedId = recreated.id;
+      pendingDelete = null;
+      setConnectionState("online");
+      render();
+      hideToast();
+    } catch (error) {
+      console.error("DDL Radar: undo failed.", error);
+      setConnectionState(error.status ? "online" : "offline");
+      showMessageToast(`撤销失败：${error.message}`);
+    } finally {
+      els.undoButton.disabled = false;
+    }
   }
 
   function render() {
@@ -1214,21 +1367,34 @@
     );
   }
 
-  function showUndoToast(item) {
-    pendingDelete = item;
-    const shortTitle =
-      item.title.length > 18 ? `${item.title.slice(0, 18)}…` : item.title;
-    els.toastMessage.textContent = `已删除「${shortTitle}」`;
+  function showToast(message, canUndo, duration) {
+    els.toastMessage.textContent = message;
+    els.undoButton.hidden = !canUndo;
+    els.undoButton.disabled = false;
     els.toast.classList.add("is-visible");
     els.toast.inert = false;
 
     window.clearTimeout(toastTimer);
-    toastTimer = window.setTimeout(hideToast, 6000);
+    toastTimer = window.setTimeout(hideToast, duration);
+  }
+
+  function showUndoToast(item) {
+    pendingDelete = item;
+    const shortTitle =
+      item.title.length > 18 ? `${item.title.slice(0, 18)}…` : item.title;
+    showToast(`已删除「${shortTitle}」`, true, 6000);
+  }
+
+  function showMessageToast(message) {
+    pendingDelete = null;
+    showToast(message, false, 5000);
   }
 
   function hideToast() {
     els.toast.classList.remove("is-visible");
     els.toast.inert = true;
+    els.undoButton.hidden = true;
+    els.undoButton.disabled = false;
     pendingDelete = null;
     window.clearTimeout(toastTimer);
     toastTimer = null;
@@ -1251,127 +1417,6 @@
     els.title.removeAttribute("aria-invalid");
     els.course.removeAttribute("aria-invalid");
     els.dueAt.removeAttribute("aria-invalid");
-  }
-
-  function loadState() {
-    let raw;
-
-    try {
-      raw = window.localStorage.getItem(STORAGE_KEY);
-    } catch (error) {
-      console.warn("DDL Radar: localStorage is unavailable.", error);
-      setSaveState(false);
-      return;
-    }
-
-    if (!raw) {
-      return;
-    }
-
-    try {
-      const data = JSON.parse(raw);
-      const source = Array.isArray(data) ? data : data?.items;
-      state.items = normalizeStoredItems(Array.isArray(source) ? source : []);
-
-      if (!Array.isArray(data) && data?.sort === "desc") {
-        state.sort = "desc";
-      }
-    } catch (error) {
-      console.warn("DDL Radar: stored data could not be read.", error);
-    }
-  }
-
-  function normalizeStoredItems(source) {
-    const items = [];
-    const usedIds = new Set();
-
-    source.forEach((entry, index) => {
-      if (!entry || typeof entry !== "object") {
-        return;
-      }
-
-      const title =
-        typeof entry.title === "string"
-          ? entry.title.replace(/\s+/g, " ").trim().slice(0, 100)
-          : "";
-      const course =
-        typeof entry.course === "string" && entry.course.trim()
-          ? entry.course.replace(/\s+/g, " ").trim().slice(0, 32)
-          : "未分类";
-
-      if (!title) {
-        return;
-      }
-
-      let due;
-      if (typeof entry.due === "number") {
-        due = entry.due;
-      } else if (typeof entry.due === "string") {
-        due = Date.parse(entry.due);
-      } else {
-        return;
-      }
-
-      if (!Number.isFinite(due)) {
-        return;
-      }
-
-      let id =
-        typeof entry.id === "string" && entry.id.length > 0
-          ? entry.id
-          : createId();
-
-      if (usedIds.has(id)) {
-        id = createId();
-      }
-      usedIds.add(id);
-
-      const createdAt = Number(entry.createdAt);
-      items.push({
-        id,
-        title,
-        course,
-        due,
-        createdAt: Number.isFinite(createdAt)
-          ? createdAt
-          : Date.now() + index,
-      });
-    });
-
-    return items;
-  }
-
-  function persist() {
-    try {
-      window.localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({
-          version: 1,
-          sort: state.sort,
-          items: state.items,
-        })
-      );
-      setSaveState(true);
-    } catch (error) {
-      console.warn("DDL Radar: could not save data.", error);
-      setSaveState(false);
-    }
-  }
-
-  function setSaveState(saved) {
-    els.saveState.classList.toggle("is-error", !saved);
-    els.saveText.textContent = saved ? "已在本地保存" : "本地保存不可用";
-  }
-
-  function createId() {
-    if (
-      typeof window.crypto !== "undefined" &&
-      typeof window.crypto.randomUUID === "function"
-    ) {
-      return window.crypto.randomUUID();
-    }
-
-    return `ddl-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
   }
 
   function setText(element, text) {
