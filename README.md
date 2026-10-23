@@ -1,54 +1,79 @@
-# DDL Radar · v0
+# DDL Radar · v1
 
-一个零依赖的截止日期雷达。每门课一个扇区，越靠近圆心截止越近；支持搜索、添加、删除、按时间排序和临期高亮。
+课程截止日期雷达，已从静态 localStorage 版本升级为 **FastAPI + SQLite** 前后端应用。
+原来的添加、删除（可撤销）、搜索、按时间排序、临期高亮和课程雷达都保留，数据改由后端持久化。
 
-## 运行
-
-直接双击 `index.html` 即可使用。
-
-也可以在当前目录起一个本地静态服务器：
+## 快速开始
 
 ```powershell
-python -m http.server 4173
+python -m pip install -r requirements.txt
+python -m uvicorn backend.main:app --reload --port 8000
 ```
 
-然后打开 <http://127.0.0.1:4173>。
+打开 <http://127.0.0.1:8000>。
 
-## 功能
+- 前端与 API **同源**运行，无需配置 CORS。
+- API 文档：<http://127.0.0.1:8000/docs>
+- 数据文件：`data/ddl_radar.db`（启动时自动创建，已在 `.gitignore` 中排除）
 
-- **添加**：填写课程、DDL 名称与截止时间，回车或点击「加入雷达」；已用过的课程会通过自动补全提示。
-- **删除**：点击卡片右侧垃圾桶；6 秒内可撤销。
-- **搜索**：按标题和课程实时过滤，支持空格分隔多个关键词；按 `/` 快速聚焦搜索框。
-- **课程雷达**：
-  - 每门课占一个扇区；
-  - 圆点越靠近圆心，截止时间越近；
-  - 从内到外的圆环分别表示 24 小时、3 天、7 天、14 天；
-  - 橙色的雷达扫描光束持续旋转；
-  - 点击圆点可定位到对应 DDL 卡片。
-- **按时间排序**：默认截止时间最近优先，可切换为最晚优先。
-- **到期高亮**：
-  - 24 小时内：橙红高亮 + 实时倒计时；
-  - 3 天内：琥珀色高亮；
-  - 已逾期：深色日期块 + 逾期时长；
-  - 页面顶部同步显示最近 DDL 和告急/逾期数量。
-- **本地持久化**：数据保存在浏览器 `localStorage`，刷新不丢；无需登录，也不会上传。
+## API
 
-## 文件
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| `GET` | `/api/health` | 健康检查 |
+| `GET` | `/api/deadlines` | 按截止时间升序返回全部 DDL |
+| `POST` | `/api/deadlines` | 新建 DDL，字段为 `title`、`course`、`due`（Unix 毫秒） |
+| `DELETE` | `/api/deadlines/{id}` | 删除 DDL；不存在时返回 404 |
+
+请求由 Pydantic 校验：
+
+- `title`：去除多余空白后 1–100 字；
+- `course`：去除多余空白后 1–32 字；
+- `due`：正整数（Unix 毫秒）；
+- 拒绝未知字段和空白内容，非法请求返回 **422**。
+
+## 测试
+
+```powershell
+python -m pytest -q
+```
+
+当前 **20 项测试全部通过**，覆盖：
+
+- 健康检查、创建、列表、截止时间排序；
+- 删除成功和 404；
+- 空白标题、空白课程、非法时间、未知字段等 422 场景；
+- XSS 标题原样存储；
+- 静态页面服务；
+- Rule R1（用户文本不得进入 `innerHTML`）；
+- Rule R3（前端不得用 localStorage 存任务）。
+
+## 项目结构
 
 ```text
 ddl-radar/
-├─ index.html      # 页面结构
-├─ styles.css      # 视觉、雷达动画与响应式布局
-├─ app.js          # 数据、课程雷达、搜索、排序、倒计时与持久化
-├─ README.md
-├─ 提交材料.md      # 实训说明、提示词记录、截图索引
-└─ screenshots/
-   ├─ 01-basic.png
-   └─ 02-radar-search.png
+├─ backend/
+│  ├─ main.py       FastAPI 应用、API 路由、静态托管
+│  ├─ db.py         SQLite 连接与 schema
+│  └─ schemas.py    Pydantic 请求/响应模型
+├─ web/
+│  ├─ index.html
+│  ├─ styles.css
+│  └─ app.js        前端状态、雷达、API 客户端
+├─ tests/
+│  ├─ test_api.py   API 行为与校验测试
+│  └─ test_rules.py 规则合规检查
+├─ AGENTS.md        项目记忆文件
+├─ RULES.md         项目规则文件（OpenCode instructions）
+├─ PLAN.md          先计划后执行的升级计划
+├─ opencode.json    加载 RULES.md 的配置
+├─ requirements.txt
+└─ pytest.ini
 ```
 
 ## 说明
 
-- 截止时间使用当前设备的本地时区。
-- 清除浏览器站点数据会同时清空 DDL。
-- 已在 Chrome / Edge 等现代浏览器中测试。
+- 截止时间使用当前设备本地时区展示。
+- 删除后 6 秒内可撤销；撤销会通过 API 重新创建该 DDL。
+- 后端是任务数据的唯一来源，v1 前端不再使用 localStorage 保存任务。
+- 数据库和生成的 Word/PDF/ZIP 等产物不提交到 Git。
