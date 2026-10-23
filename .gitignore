@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# Runtime data
+data/
+*.db
+*.db-shm
+*.db-wal
+
+# Generated deliverables
+*.docx
+*.pdf
+*.zip
+artifacts/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f2efe6">
+  <meta name="description" content="DDL Radar：每门课一个雷达扇区，越靠近圆心截止越近。支持添加、搜索、删除和按截止时间排序，数据只保存在本地浏览器。">
+  <title>DDL Radar · 截止日期雷达</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23191713'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='%23f2efe6' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='11' fill='none' stroke='%23f2efe6' stroke-width='1.5' opacity='.55'/%3E%3Cpath d='M32 32L48 21' stroke='%23f4512c' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='45' cy='23' r='4' fill='%23f4512c'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="page-shell">
+    <header class="site-header">
+      <div class="header-inner">
+        <div class="brand" aria-label="DDL Radar">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none">
+              <circle cx="16" cy="16" r="12.5" stroke="currentColor" stroke-width="1.2" opacity=".85"/>
+              <circle cx="16" cy="16" r="7.5" stroke="currentColor" stroke-width="1" opacity=".5"/>
+              <path d="M16 16 25.5 9.5" stroke="#f4512c" stroke-width="1.8" stroke-linecap="round"/>
+              <circle cx="23.5" cy="10.8" r="2.15" fill="#f4512c"/>
+              <circle cx="16" cy="16" r="1.4" fill="currentColor"/>
+            </svg>
+          </span>
+          <span class="brand-copy">
+            <span class="brand-wordmark">DDL RADAR</span>
+            <span class="brand-version">v0</span>
+          </span>
+        </div>
+
+        <div class="top-meta">
+          <span class="today-label" id="todayLabel">—</span>
+          <span class="top-divider" aria-hidden="true"></span>
+          <span class="save-state">
+            <span class="save-dot" aria-hidden="true"></span>
+            <span id="saveText">已在本地保存</span>
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero" aria-labelledby="heroTitle">
+        <div class="hero-copy">
+          <p class="eyebrow">
+            <span class="eyebrow-dot" aria-hidden="true"></span>
+            Deadline radar / 截止日期雷达
+          </p>
+          <h1 id="heroTitle">
+            把 DDL
+            <span class="title-accent">关进雷达里。</span>
+          </h1>
+          <p class="hero-lede">
+            添加、搜索、删除、按时间排序。<br>
+            <strong>一门课一个扇区，越靠近圆心，截止越近。</strong>
+          </p>
+        </div>
+
+        <aside class="next-card" id="nextCard" data-status="empty" aria-label="最近截止概览">
+          <div class="radar-visual" aria-hidden="true">
+            <span class="next-radar-sweep"></span>
+            <span class="radar-center"></span>
+          </div>
+
+          <div class="next-top">
+            <span class="next-label" id="nextLabel">下一个 DDL</span>
+            <span class="signal">
+              <span class="signal-dot" aria-hidden="true"></span>
+              <span id="signalText">待命</span>
+            </span>
+          </div>
+
+          <div class="next-countdown" id="nextCountdown">STANDBY</div>
+          <p class="next-name" id="nextName">添加第一个 DDL，雷达开始扫描。</p>
+          <p class="next-when" id="nextWhen"></p>
+
+          <div class="next-stats" aria-label="清单统计">
+            <div class="next-stat" data-stat="open">
+              <b id="statOpen">0</b>
+              <span>目标</span>
+            </div>
+            <div class="next-stat" data-stat="urgent" data-active="false">
+              <b id="statUrgent">0</b>
+              <span>24h 告急</span>
+            </div>
+            <div class="next-stat" data-stat="overdue" data-active="false">
+              <b id="statOverdue">0</b>
+              <span>已逾期</span>
+            </div>
+          </div>
+        </aside>
+      </section>
+
+      <section class="composer" aria-labelledby="composerTitle">
+        <div class="composer-head">
+          <div>
+            <p class="composer-kicker">New target / 新目标</p>
+            <h2 class="composer-title" id="composerTitle">输入下一个截止日期</h2>
+          </div>
+          <p class="composer-note">课程 + 标题 + 时间，两秒入库。</p>
+        </div>
+
+        <form class="add-form" id="addForm" novalidate>
+          <div class="field field-title">
+            <label for="taskTitle">DDL 名称</label>
+            <input
+              id="taskTitle"
+              name="title"
+              type="text"
+              maxlength="100"
+              placeholder="例如：Lab 4 报告"
+              autocomplete="off"
+              aria-describedby="formError"
+            >
+          </div>
+
+          <div class="field field-course">
+            <label for="taskCourse">课程</label>
+            <input
+              id="taskCourse"
+              name="course"
+              type="text"
+              maxlength="32"
+              placeholder="例如：计算机原理"
+              autocomplete="off"
+              list="courseOptions"
+              aria-describedby="formError"
+            >
+            <datalist id="courseOptions"></datalist>
+          </div>
+
+          <div class="field field-due">
+            <label for="dueAt">截止时间</label>
+            <input
+              id="dueAt"
+              name="due"
+              type="datetime-local"
+              aria-describedby="formError"
+            >
+          </div>
+
+          <button class="add-button" type="submit">
+            <span>加入雷达</span>
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <circle cx="10" cy="10" r="8.5" stroke="currentColor" opacity=".55"/>
+              <path d="M10 6.25v7.5M6.25 10h7.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </form>
+
+        <p class="form-error" id="formError" role="alert"></p>
+      </section>
+
+      <section class="board" aria-labelledby="boardTitle">
+        <div class="board-head">
+          <div class="board-title-wrap">
+            <span class="section-index" aria-hidden="true">01</span>
+            <h2 id="boardTitle">课程雷达</h2>
+            <span class="list-count" id="listCount" aria-live="polite">0 个目标</span>
+          </div>
+
+          <div class="board-tools">
+            <div class="search-field" role="search" aria-label="搜索 DDL 或课程">
+              <svg class="search-icon" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                <circle cx="7.8" cy="7.8" r="4.9" stroke="currentColor" stroke-width="1.4"/>
+                <path d="m11.4 11.4 3.1 3.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+              </svg>
+              <label class="sr-only" for="searchInput">搜索 DDL 或课程</label>
+              <input
+                class="search-input"
+                id="searchInput"
+                type="search"
+                placeholder="搜索 DDL / 课程…"
+                autocomplete="off"
+                spellcheck="false"
+                enterkeyhint="search"
+              >
+              <span class="search-hint" id="searchHint" aria-hidden="true">/</span>
+              <button class="search-clear" id="searchClear" type="button" aria-label="清空搜索" hidden>
+                <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="m4.2 4.2 7.6 7.6M11.8 4.2l-7.6 7.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                </svg>
+              </button>
+            </div>
+
+            <button class="sort-button" id="sortButton" type="button" aria-label="当前按截止时间最近优先排序，点击切换">
+              <span class="sort-arrow" aria-hidden="true">↑</span>
+              <span id="sortLabel">时间 · 最近优先</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="radar-layout">
+          <aside class="radar-panel" aria-labelledby="radarPanelTitle" aria-describedby="radarHint">
+            <div class="radar-panel-head">
+              <div>
+                <p class="radar-kicker">Course sectors / 课程扇区</p>
+                <h3 class="radar-panel-title" id="radarPanelTitle">实时雷达</h3>
+              </div>
+              <span class="radar-live">
+                <span class="radar-live-dot" aria-hidden="true"></span>
+                <span id="radarCourseCount">0 门课程</span>
+              </span>
+            </div>
+
+            <div class="radar-stage" id="radarStage">
+              <svg class="radar-chart" id="radarChart" viewBox="0 0 400 400" aria-hidden="true"></svg>
+              <div class="radar-sweep" aria-hidden="true"></div>
+              <div class="radar-ring-labels" id="radarRingLabels" aria-hidden="true"></div>
+              <div class="radar-course-labels" id="radarCourseLabels" aria-hidden="true"></div>
+              <div class="radar-dots" id="radarDots"></div>
+              <div class="radar-empty" id="radarEmpty" hidden>
+                <span class="radar-empty-pulse" aria-hidden="true"></span>
+                <span>雷达待命 · 添加第一门课程</span>
+              </div>
+            </div>
+
+            <div class="radar-readout" id="radarReadout" aria-hidden="true">
+              <span class="radar-readout-dot" id="radarReadoutDot" aria-hidden="true"></span>
+              <span class="radar-readout-course" id="radarReadoutCourse"></span>
+              <span class="radar-readout-title" id="radarReadoutTitle">悬停圆点，查看 DDL 详情。</span>
+              <span class="radar-readout-time" id="radarReadoutTime"></span>
+            </div>
+
+            <p class="radar-hint" id="radarHint">圆心是现在 · 越靠外截止越远 · 一门课占一个扇区。</p>
+
+            <div class="radar-summary">
+              <p class="radar-summary-line">
+                24 小时内到期 <b class="is-hot" id="radarCountCritical">0</b> 项，
+                24–72 小时到期 <b class="is-warm" id="radarCountSoon">0</b> 项，
+                已逾期 <b class="is-muted" id="radarCountOverdue">0</b> 项。
+              </p>
+              <p class="radar-summary-meta">
+                <span id="radarCountTotal">共 0 项</span>
+                <span class="radar-summary-sep" aria-hidden="true">/</span>
+                <span id="radarCourseTotal">0 门课程</span>
+              </p>
+            </div>
+          </aside>
+
+          <div class="deadline-panel">
+            <ol class="deadline-list" id="deadlineList" aria-label="按截止时间排序的 DDL"></ol>
+
+            <div class="empty-state" id="emptyState">
+              <div class="empty-radar" aria-hidden="true">
+                <span class="empty-sweep"></span>
+                <span class="empty-dot"></span>
+              </div>
+              <h3>雷达静悄悄</h3>
+              <p>添加第一门课程和 DDL，圆点会落在对应的课程扇区。</p>
+              <button class="empty-action" id="emptyAdd" type="button">
+                添加第一个 DDL
+                <span aria-hidden="true">↑</span>
+              </button>
+            </div>
+
+            <div class="search-empty" id="searchEmptyState" hidden>
+              <span class="search-empty-icon" aria-hidden="true">
+                <svg viewBox="0 0 20 20" fill="none">
+                  <circle cx="8.6" cy="8.6" r="5.4" stroke="currentColor" stroke-width="1.4"/>
+                  <path d="m12.6 12.6 3.4 3.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                </svg>
+              </span>
+              <div class="search-empty-copy">
+                <h3>没有找到匹配的 DDL</h3>
+                <p id="searchEmptyText">换个关键词，或清空搜索。</p>
+              </div>
+              <button class="empty-action search-empty-clear" id="searchEmptyClear" type="button">清空搜索</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span>本地优先 · 数据只保存在当前浏览器</span>
+      <span class="footer-mark">DDL RADAR / v0</span>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true">
+    <span class="toast-message" id="toastMessage">已删除</span>
+    <button class="toast-undo" id="undoButton" type="button">撤销</button>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
