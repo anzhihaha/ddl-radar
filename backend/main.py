@@ -1,0 +1,120 @@
+from __future__ import annotations
+
+import sqlite3
+import time
+import uuid
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Annotated
+
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi.staticfiles import StaticFiles
+
+from .db import DEFAULT_DB_PATH, connect, init_db
+from .schemas import DeadlineCreate, DeadlineOut
+
+ROOT = Path(__file__).resolve().parent.parent
+FRONTEND_DIR = ROOT / "web"
+
+
+def get_connection(request: Request) -> Iterator[sqlite3.Connection]:
+    connection = connect(request.app.state.db_path)
+    try:
+        yield connection
+    finally:
+        connection.close()
+
+
+Connection = Annotated[sqlite3.Connection, Depends(get_connection)]
+
+
+def row_to_deadline(row: sqlite3.Row) -> DeadlineOut:
+    return DeadlineOut(
+        id=row["id"],
+        title=row["title"],
+        course=row["course"],
+        due=row["due"],
+        createdAt=row["created_at"],
+    )
+
+
+def create_app(db_path: str | Path | None = None) -> FastAPI:
+    app = FastAPI(
+        title="DDL Radar API",
+        version="1.0.0",
+        description="Deadline and course tracking API for DDL Radar.",
+    )
+    database_path = Path(db_path) if db_path is not None else DEFAULT_DB_PATH
+    app.state.db_path = database_path
+    init_db(database_path)
+
+    @app.get("/api/health", tags=["system"])
+    def health() -> dict[str, str]:
+        return {"status": "ok"}
+
+    @app.get("/api/deadlines", response_model=list[DeadlineOut], tags=["deadlines"])
+    def list_deadlines(connection: Connection) -> list[DeadlineOut]:
+        rows = connection.execute(
+            """
+            SELECT id, title, course, due, created_at
+            FROM deadlines
+            ORDER BY due ASC, created_at ASC
+            """
+        ).fetchall()
+        return [row_to_deadline(row) for row in rows]
+
+    @app.post(
+        "/api/deadlines",
+        response_model=DeadlineOut,
+        status_code=201,
+        tags=["deadlines"],
+    )
+    def create_deadline(
+        payload: DeadlineCreate, connection: Connection
+    ) -> DeadlineOut:
+        record = {
+            "id": str(uuid.uuid4()),
+            "title": payload.title,
+            "course": payload.course,
+            "due": payload.due,
+            "created_at": int(time.time() * 1000),
+        }
+        connection.execute(
+            """
+            INSERT INTO deadlines (id, title, course, due, created_at)
+            VALUES (:id, :title, :course, :due, :created_at)
+            """,
+            record,
+        )
+        connection.commit()
+        return DeadlineOut(
+            id=record["id"],
+            title=record["title"],
+            course=record["course"],
+            due=record["due"],
+            createdAt=record["created_at"],
+        )
+
+    @app.delete(
+        "/api/deadlines/{deadline_id}",
+        status_code=204,
+        response_class=Response,
+        tags=["deadlines"],
+    )
+    def delete_deadline(deadline_id: str, connection: Connection) -> Response:
+        cursor = connection.execute(
+            "DELETE FROM deadlines WHERE id = ?", (deadline_id,)
+        )
+        connection.commit()
+
+        if cursor.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Deadline not found")
+
+        return Response(status_code=204)
+
+    # API routes are registered before this mount, so /api/* remains JSON.
+    app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
+    return app
+
+
+app = create_app()

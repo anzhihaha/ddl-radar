@@ -1,0 +1,122 @@
+from __future__ import annotations
+
+import pytest
+from fastapi.testclient import TestClient
+
+from backend.main import create_app
+
+
+@pytest.fixture()
+def client(tmp_path):
+    app = create_app(tmp_path / "test.db")
+    with TestClient(app) as test_client:
+        yield test_client
+
+
+def make_payload(**overrides):
+    payload = {
+        "title": "数据结构实验",
+        "course": "数据结构",
+        "due": 1_800_000_000_000,
+    }
+    payload.update(overrides)
+    return payload
+
+
+def test_health(client):
+    response = client.get("/api/health")
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+
+
+def test_create_and_list_deadline(client):
+    response = client.post("/api/deadlines", json=make_payload())
+    assert response.status_code == 201
+    created = response.json()
+    assert created["title"] == "数据结构实验"
+    assert created["course"] == "数据结构"
+    assert created["due"] == 1_800_000_000_000
+    assert isinstance(created["id"], str)
+    assert created["createdAt"] > 0
+
+    listing = client.get("/api/deadlines")
+    assert listing.status_code == 200
+    assert listing.json() == [created]
+
+
+def test_list_is_sorted_by_due_then_creation(client):
+    later = client.post(
+        "/api/deadlines",
+        json=make_payload(title="晚一点", due=2_000),
+    ).json()
+    earlier = client.post(
+        "/api/deadlines",
+        json=make_payload(title="早一点", due=1_000),
+    ).json()
+
+    listing = client.get("/api/deadlines").json()
+    assert [item["id"] for item in listing] == [earlier["id"], later["id"]]
+
+
+def test_title_and_course_are_normalized(client):
+    response = client.post(
+        "/api/deadlines",
+        json=make_payload(title="  Lab   4 报告 ", course="  数据结构  "),
+    )
+    assert response.status_code == 201
+    body = response.json()
+    assert body["title"] == "Lab 4 报告"
+    assert body["course"] == "数据结构"
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"course": "数据结构", "due": 1_000},
+        {"title": "", "course": "数据结构", "due": 1_000},
+        {"title": "   ", "course": "数据结构", "due": 1_000},
+        {"title": "实验", "course": "   ", "due": 1_000},
+        {"title": "实验", "course": "数据结构", "due": 0},
+        {"title": "实验", "course": "数据结构", "due": -1},
+        {"title": "实验", "course": "数据结构", "due": "not-a-number"},
+        {
+            "title": "实验",
+            "course": "数据结构",
+            "due": 1_000,
+            "unexpected": "nope",
+        },
+        {
+            "title": "x" * 101,
+            "course": "数据结构",
+            "due": 1_000,
+        },
+        {
+            "title": "实验",
+            "course": "x" * 33,
+            "due": 1_000,
+        },
+    ],
+)
+def test_invalid_payload_is_rejected(client, payload):
+    response = client.post("/api/deadlines", json=payload)
+    assert response.status_code == 422
+    assert client.get("/api/deadlines").json() == []
+
+
+def test_delete_deadline_and_missing_404(client):
+    created = client.post("/api/deadlines", json=make_payload()).json()
+
+    deleted = client.delete(f"/api/deadlines/{created['id']}")
+    assert deleted.status_code == 204
+    assert client.get("/api/deadlines").json() == []
+
+    missing = client.delete("/api/deadlines/does-not-exist")
+    assert missing.status_code == 404
+    assert missing.json()["detail"] == "Deadline not found"
+
+
+def test_static_frontend_is_served(client):
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "DDL Radar" in response.text
+    assert "<main>" in response.text
