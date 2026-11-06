@@ -28,3 +28,10 @@ class DeadlineOut(BaseModel):
     course: str
     due: int
     createdAt: int
+
+
+class CourseSummary(BaseModel):
+    """Course name plus the number of deadlines in that course."""
+
+    name: str
+    count: int

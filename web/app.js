@@ -2,6 +2,7 @@
 
 (() => {
   const API_BASE = "/api/deadlines";
+  const COURSES_API = "/api/courses";
   const DAY_MS = 24 * 60 * 60 * 1000;
   const WEEKDAYS = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
   const STATUSES = ["overdue", "critical", "soon", "safe"];
@@ -48,6 +49,7 @@
   const state = {
     items: [],
     sort: "asc",
+    courseFilter: "",
   };
 
   const els = {
@@ -62,11 +64,13 @@
     emptyState: document.querySelector("#emptyState"),
     emptyAdd: document.querySelector("#emptyAdd"),
     searchEmptyState: document.querySelector("#searchEmptyState"),
+    searchEmptyHeading: document.querySelector("#searchEmptyHeading"),
     searchEmptyText: document.querySelector("#searchEmptyText"),
     searchEmptyClear: document.querySelector("#searchEmptyClear"),
     search: document.querySelector("#searchInput"),
     searchClear: document.querySelector("#searchClear"),
     searchHint: document.querySelector("#searchHint"),
+    courseFilter: document.querySelector("#courseFilter"),
     listCount: document.querySelector("#listCount"),
     sortButton: document.querySelector("#sortButton"),
     sortLabel: document.querySelector("#sortLabel"),
@@ -111,6 +115,7 @@
   let activeRadarItemId = null;
   let targetCardTimer = null;
   let visibleCourseCount = 0;
+  let courseSummaries = [];
 
   init();
 
@@ -131,6 +136,14 @@
       setConnectionState("offline");
       showMessageToast("无法连接后端，请先启动 FastAPI 服务。");
     }
+
+    try {
+      courseSummaries = normalizeCourseSummaries(await fetchCourses());
+    } catch (error) {
+      console.warn("DDL Radar: course list request failed; deriving locally.", error);
+      courseSummaries = deriveCourseSummaries();
+    }
+    populateCourseFilter();
 
     render();
     tick();
@@ -188,6 +201,94 @@
 
   function fetchDeadlines() {
     return requestJson(API_BASE, { cache: "no-store" });
+  }
+
+  function fetchCourses() {
+    return requestJson(COURSES_API, { cache: "no-store" });
+  }
+
+  function normalizeCourseSummaries(raw) {
+    if (!Array.isArray(raw)) {
+      return [];
+    }
+
+    const byKey = new Map();
+
+    for (const entry of raw) {
+      const name =
+        typeof entry === "string"
+          ? entry
+          : entry && typeof entry.name === "string"
+            ? entry.name
+            : "";
+      const count =
+        typeof entry === "object" && Number.isFinite(Number(entry.count))
+          ? Number(entry.count)
+          : 1;
+
+      if (!name || count <= 0) {
+        continue;
+      }
+
+      const key = normalizeSearch(name);
+      const existing = byKey.get(key);
+
+      if (existing) {
+        existing.count += count;
+      } else {
+        byKey.set(key, { name, count });
+      }
+    }
+
+    return [...byKey.values()].sort(
+      (a, b) => b.count - a.count || a.name.localeCompare(b.name, "zh-CN")
+    );
+  }
+
+  function deriveCourseSummaries() {
+    return normalizeCourseSummaries(
+      [...state.items].map((item) => ({
+        name: item.course || "未分类",
+        count: 1,
+      }))
+    );
+  }
+
+  async function refreshCourseSummaries() {
+    try {
+      courseSummaries = normalizeCourseSummaries(await fetchCourses());
+    } catch (error) {
+      console.warn("DDL Radar: using locally derived course list.", error);
+      courseSummaries = deriveCourseSummaries();
+    }
+
+    populateCourseFilter();
+  }
+
+  function populateCourseFilter() {
+    const previous = state.courseFilter;
+    const fragment = document.createDocumentFragment();
+    const allOption = document.createElement("option");
+
+    allOption.value = "";
+    allOption.textContent = "全部课程";
+    fragment.appendChild(allOption);
+
+    for (const summary of courseSummaries) {
+      const option = document.createElement("option");
+      option.value = summary.name;
+      option.textContent = `${summary.name} · ${summary.count}`;
+      fragment.appendChild(option);
+    }
+
+    const matched = courseSummaries.find(
+      (summary) => normalizeSearch(summary.name) === normalizeSearch(previous)
+    );
+    state.courseFilter = matched ? matched.name : "";
+
+    els.courseFilter.replaceChildren(fragment);
+    els.courseFilter.value = state.courseFilter;
+    els.courseFilter.disabled = courseSummaries.length === 0;
   }
 
   function createRemoteDeadline(payload) {
@@ -253,7 +354,11 @@
     els.search.addEventListener("input", render);
     els.search.addEventListener("keydown", handleSearchKeydown);
     els.searchClear.addEventListener("click", () => clearSearch());
-    els.searchEmptyClear.addEventListener("click", () => clearSearch());
+    els.searchEmptyClear.addEventListener("click", clearAllFilters);
+    els.courseFilter.addEventListener("change", () => {
+      state.courseFilter = els.courseFilter.value;
+      render();
+    });
 
     els.list.addEventListener("click", (event) => {
       const deleteButton = event.target.closest(".delete-button");
@@ -337,7 +442,9 @@
       state.items.push(created);
       newlyAddedId = created.id;
       els.search.value = "";
+      state.courseFilter = "";
       setConnectionState("online");
+      await refreshCourseSummaries();
       render();
 
       els.title.value = "";
@@ -379,6 +486,7 @@
     }
 
     setConnectionState("online");
+    await refreshCourseSummaries();
     render();
     showUndoToast(removedItem);
 
@@ -424,6 +532,7 @@
       newlyAddedId = recreated.id;
       pendingDelete = null;
       setConnectionState("online");
+      await refreshCourseSummaries();
       render();
       hideToast();
     } catch (error) {
@@ -438,9 +547,11 @@
   function render() {
     const now = Date.now();
     const query = getSearchQuery();
+    const courseFilter = state.courseFilter;
     const hasItems = state.items.length > 0;
+    const hasActiveFilter = Boolean(query || courseFilter);
     const visibleItems = getVisibleItems();
-    const noMatches = hasItems && Boolean(query) && visibleItems.length === 0;
+    const noMatches = hasItems && hasActiveFilter && visibleItems.length === 0;
     const courseGroups = getCourseGroups(state.items);
     const courseMap = new Map(courseGroups.map((group) => [group.key, group]));
     const fragment = document.createDocumentFragment();
@@ -465,11 +576,31 @@
     els.list.hidden = visibleItems.length === 0;
     els.emptyState.hidden = hasItems;
     els.searchEmptyState.hidden = !noMatches;
-    els.searchEmptyText.textContent = noMatches
-      ? `没有找到包含「${query}」的 DDL 或课程。换个关键词，或清空搜索。`
-      : "";
+
+    if (noMatches) {
+      if (courseFilter && query) {
+        setText(els.searchEmptyHeading, "没有找到匹配的 DDL");
+        setText(
+          els.searchEmptyText,
+          `课程「${courseFilter}」中没有包含「${query}」的 DDL。`
+        );
+      } else if (courseFilter) {
+        setText(els.searchEmptyHeading, "这门课暂时没有 DDL");
+        setText(els.searchEmptyText, `课程「${courseFilter}」下还没有 DDL。`);
+      } else {
+        setText(els.searchEmptyHeading, "没有找到匹配的 DDL");
+        setText(
+          els.searchEmptyText,
+          `没有找到包含「${query}」的 DDL 或课程。换个关键词，或清空搜索。`
+        );
+      }
+      setText(els.searchEmptyClear, courseFilter ? "清除筛选" : "清空搜索");
+    } else {
+      setText(els.searchEmptyText, "");
+    }
+
     els.listCount.textContent =
-      query && hasItems
+      hasActiveFilter && hasItems
         ? `${visibleItems.length} / ${state.items.length} 个目标`
         : `${state.items.length} 个目标`;
     els.sortButton.disabled = visibleItems.length < 2;
@@ -502,12 +633,16 @@
       return a.createdAt - b.createdAt;
     });
 
+    const filteredByCourse = state.courseFilter
+      ? sortedItems.filter((item) => matchesCourseFilter(item))
+      : sortedItems;
     const tokens = getSearchTokens();
+
     if (tokens.length === 0) {
-      return sortedItems;
+      return filteredByCourse;
     }
 
-    return sortedItems.filter((item) => matchesSearch(item, tokens));
+    return filteredByCourse.filter((item) => matchesSearch(item, tokens));
   }
 
   function getSearchTokens() {
@@ -517,6 +652,14 @@
   function matchesSearch(item, tokens) {
     const haystack = normalizeSearch(`${item.title} ${item.course || ""}`);
     return tokens.every((token) => haystack.includes(token));
+  }
+
+  function matchesCourseFilter(item) {
+    if (!state.courseFilter) {
+      return true;
+    }
+
+    return normalizeSearch(item.course) === normalizeSearch(state.courseFilter);
   }
 
   function getSearchQuery() {
@@ -535,6 +678,18 @@
 
   function clearSearch({ focus = true } = {}) {
     els.search.value = "";
+    syncSearchUi();
+    render();
+
+    if (focus) {
+      els.search.focus();
+    }
+  }
+
+  function clearAllFilters({ focus = true } = {}) {
+    els.search.value = "";
+    state.courseFilter = "";
+    els.courseFilter.value = "";
     syncSearchUi();
     render();
 
@@ -739,6 +894,8 @@
   function renderRadar(groups, now) {
     const queryTokens = getSearchTokens();
     const hasQuery = queryTokens.length > 0;
+    const hasCourseFilter = Boolean(state.courseFilter);
+    const selectedCourseKey = normalizeSearch(state.courseFilter);
     const groupCount = groups.length;
     const sectorAngle = groupCount > 0 ? (Math.PI * 2) / groupCount : 0;
     const sectorFills = [];
@@ -814,8 +971,9 @@
       const point = radarPoint(RADAR_COURSE_LABEL_RADIUS_PX, angle);
       const label = document.createElement("span");
       const groupHasMatch =
-        !hasQuery ||
-        group.items.some((item) => matchesSearch(item, queryTokens));
+        (!hasQuery ||
+          group.items.some((item) => matchesSearch(item, queryTokens))) &&
+        (!hasCourseFilter || normalizeSearch(group.name) === selectedCourseKey);
 
       label.className = "radar-course-label";
 
@@ -895,7 +1053,10 @@
       dot.style.setProperty("--course-color", group.color);
       dot.title = `${group.name} · ${item.title}`;
 
-      if (hasQuery && !matchesSearch(item, queryTokens)) {
+      if (
+        (hasQuery && !matchesSearch(item, queryTokens)) ||
+        (hasCourseFilter && !matchesCourseFilter(item))
+      ) {
         dot.classList.add("is-muted");
       }
 
@@ -1070,10 +1231,8 @@
   function locateDeadline(id) {
     let card = findDeadlineCard(id);
 
-    if (!card && getSearchQuery()) {
-      els.search.value = "";
-      syncSearchUi();
-      render();
+    if (!card && (getSearchQuery() || state.courseFilter)) {
+      clearAllFilters({ focus: false });
       card = findDeadlineCard(id);
     }
 

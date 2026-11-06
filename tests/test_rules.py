@@ -43,3 +43,11 @@ def test_frontend_loads_and_deletes_through_api():
     assert "createRemoteDeadline(" in APP_SOURCE
     assert "deleteRemoteDeadline(" in APP_SOURCE
     assert "persist(" not in APP_SOURCE
+
+
+def test_frontend_loads_courses_through_api():
+    """The course filter consumes the /api/courses endpoint."""
+    assert "COURSES_API" in APP_SOURCE
+    assert "fetchCourses()" in APP_SOURCE
+    assert "courseFilter" in APP_SOURCE
+    assert "option.textContent" in APP_SOURCE

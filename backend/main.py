@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.staticfiles import StaticFiles
 
 from .db import DEFAULT_DB_PATH, connect, init_db
-from .schemas import DeadlineCreate, DeadlineOut
+from .schemas import CourseSummary, DeadlineCreate, DeadlineOut
 
 ROOT = Path(__file__).resolve().parent.parent
 FRONTEND_DIR = ROOT / "web"
@@ -62,6 +62,21 @@ def create_app(db_path: str | Path | None = None) -> FastAPI:
             """
         ).fetchall()
         return [row_to_deadline(row) for row in rows]
+
+    @app.get("/api/courses", response_model=list[CourseSummary], tags=["courses"])
+    def list_courses(connection: Connection) -> list[CourseSummary]:
+        rows = connection.execute(
+            """
+            SELECT course AS name, COUNT(*) AS count
+            FROM deadlines
+            GROUP BY course COLLATE NOCASE
+            ORDER BY count DESC, course COLLATE NOCASE ASC, course ASC
+            """
+        ).fetchall()
+        return [
+            CourseSummary(name=row["name"], count=row["count"])
+            for row in rows
+        ]
 
     @app.post(
         "/api/deadlines",

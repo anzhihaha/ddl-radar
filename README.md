@@ -22,6 +22,7 @@ python -m uvicorn backend.main:app --reload --port 8000
 | --- | --- | --- |
 | `GET` | `/api/health` | 健康检查 |
 | `GET` | `/api/deadlines` | 按截止时间升序返回全部 DDL |
+| `GET` | `/api/courses` | 返回课程名称与 DDL 数量，用于下拉筛选 |
 | `POST` | `/api/deadlines` | 新建 DDL，字段为 `title`、`course`、`due`（Unix 毫秒） |
 | `DELETE` | `/api/deadlines/{id}` | 删除 DDL；不存在时返回 404 |
 
@@ -38,15 +39,17 @@ python -m uvicorn backend.main:app --reload --port 8000
 python -m pytest -q
 ```
 
-当前 **20 项测试全部通过**，覆盖：
+当前 **24 项测试全部通过**，覆盖：
 
 - 健康检查、创建、列表、截止时间排序；
+- 课程列表 `/api/courses` 的去重、数量与排序；
 - 删除成功和 404；
 - 空白标题、空白课程、非法时间、未知字段等 422 场景；
 - XSS 标题原样存储；
 - 静态页面服务；
 - Rule R1（用户文本不得进入 `innerHTML`）；
-- Rule R3（前端不得用 localStorage 存任务）。
+- Rule R3（前端不得用 localStorage 存任务）；
+- 前端课程筛选必须经过 API。
 
 ## 项目结构
 
@@ -63,6 +66,9 @@ ddl-radar/
 ├─ tests/
 │  ├─ test_api.py   API 行为与校验测试
 │  └─ test_rules.py 规则合规检查
+├─ .opencode/
+│  ├─ skills/add-feature/SKILL.md   新增功能流程 Skill
+│  └─ agents/code-reviewer.md       只读代码审查子代理
 ├─ AGENTS.md        项目记忆文件
 ├─ RULES.md         项目规则文件（OpenCode instructions）
 ├─ PLAN.md          先计划后执行的升级计划
@@ -75,5 +81,7 @@ ddl-radar/
 
 - 截止时间使用当前设备本地时区展示。
 - 删除后 6 秒内可撤销；撤销会通过 API 重新创建该 DDL。
+- 可按课程实时筛选；筛选与关键词搜索叠加，雷达图保留全量课程并淡化不匹配项。
 - 后端是任务数据的唯一来源，v1 前端不再使用 localStorage 保存任务。
+- 新增功能流程由 `.opencode/skills/add-feature/SKILL.md` 驱动；代码审查由 `.opencode/agents/code-reviewer.md` 完成。
 - 数据库和生成的 Word/PDF/ZIP 等产物不提交到 Git。

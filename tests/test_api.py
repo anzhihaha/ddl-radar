@@ -115,6 +115,37 @@ def test_delete_deadline_and_missing_404(client):
     assert missing.json()["detail"] == "Deadline not found"
 
 
+def test_list_courses_empty(client):
+    response = client.get("/api/courses")
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+def test_list_courses_returns_counts_and_is_sorted(client):
+    client.post("/api/deadlines", json=make_payload(title="实验一", course="数据结构"))
+    client.post("/api/deadlines", json=make_payload(title="实验二", course="数据结构"))
+    client.post("/api/deadlines", json=make_payload(title="C 作业", course="C语言"))
+    client.post("/api/deadlines", json=make_payload(title="计原作业", course="计算机原理"))
+
+    response = client.get("/api/courses")
+    assert response.status_code == 200
+    assert response.json() == [
+        {"name": "数据结构", "count": 2},
+        {"name": "C语言", "count": 1},
+        {"name": "计算机原理", "count": 1},
+    ]
+
+
+def test_deleting_last_deadline_removes_course(client):
+    created = client.post(
+        "/api/deadlines", json=make_payload(course="大学英语")
+    ).json()
+
+    assert client.get("/api/courses").json() == [{"name": "大学英语", "count": 1}]
+    assert client.delete(f"/api/deadlines/{created['id']}").status_code == 204
+    assert client.get("/api/courses").json() == []
+
+
 def test_static_frontend_is_served(client):
     response = client.get("/")
     assert response.status_code == 200
