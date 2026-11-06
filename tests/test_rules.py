@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 APP_SOURCE = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+OPENCODE_CONFIG = json.loads((ROOT / "opencode.json").read_text(encoding="utf-8"))
 
 
 def test_frontend_does_not_use_local_storage_for_task_data():
@@ -59,3 +61,25 @@ def test_course_filter_is_combined_with_search_in_the_visible_items_pipeline():
     assert "filteredByCourse.filter((item) => matchesSearch(item, tokens))" in APP_SOURCE
     assert 'els.courseFilter.addEventListener("change"' in APP_SOURCE
     assert "function clearAllFilters(" in APP_SOURCE
+
+
+def test_opencode_config_keeps_mcp_and_program_guard():
+    """R4: the fetch MCP and destructive-command denies stay configured."""
+    permissions = OPENCODE_CONFIG["permissions"]
+    denied_resources = {
+        rule["resource"]
+        for rule in permissions
+        if rule["action"] == "shell" and rule["effect"] == "deny"
+    }
+    assert {"Remove-Item *", "rm -rf *", "rm -fr *"} <= denied_resources
+    assert any(
+        rule["action"] == "edit"
+        and rule["effect"] == "deny"
+        and rule["resource"].endswith(".env")
+        for rule in permissions
+    )
+
+    fetch = OPENCODE_CONFIG["mcp"]["servers"]["fetch"]
+    assert fetch["type"] == "local"
+    assert "mcp_server_fetch" in fetch["command"]
+    assert "--allow-private-ips" in fetch["command"]

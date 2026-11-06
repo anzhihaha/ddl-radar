@@ -48,3 +48,24 @@ browser would create divergent data and make refresh behavior ambiguous.
 - `tests/test_rules.py` checks the frontend source for this.
 - Reload the page after creating a task; it must still be present because the
   SQLite backend returned it.
+
+## R4 — Program-enforced destructive-operation guard
+
+**Rule:** `opencode.json` must keep the `permissions` deny rules for
+`Remove-Item *`, `rm -rf *`, `rm -fr *`, and `.env` edits. These rules must be
+enforced by OpenCode's permission engine, not only written in project memory.
+
+**Why:** `AGENTS.md` and `RULES.md` are model-facing guidance. A deny rule is
+evaluated by the tool runner before the shell starts, so it protects against
+accidental or prompt-induced destructive commands even when the model does not
+read the rule.
+
+**How to verify:**
+
+- Inspect the `permissions` array in `opencode.json`.
+- Run `opencode reload`, then `opencode mcp list` to load the project config.
+- Attempt `Remove-Item -Path .\artifacts\guard-test -Recurse -Force`; the tool
+  must return `permission.rejected`, and `artifacts/guard-test/keep.txt` must
+  remain.
+- `tests/test_rules.py` parses `opencode.json` and checks that the guard and the
+  fetch MCP server are still configured.

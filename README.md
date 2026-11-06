@@ -1,12 +1,14 @@
-# DDL Radar · v1
+# DDL Radar · v2
 
 课程截止日期雷达，已从静态 localStorage 版本升级为 **FastAPI + SQLite** 前后端应用。
 原来的添加、删除（可撤销）、搜索、按时间排序、临期高亮和课程雷达都保留，数据改由后端持久化。
+v2 增加课程筛选、`add-feature` Skill、`code-reviewer` 子代理、MCP 外部读取和程序级危险命令护栏。
 
 ## 快速开始
 
 ```powershell
 python -m pip install -r requirements.txt
+python -m pip install -r requirements-mcp.txt
 python -m uvicorn backend.main:app --reload --port 8000
 ```
 
@@ -35,13 +37,32 @@ python -m uvicorn backend.main:app --reload --port 8000
 - `due`：正整数（Unix 毫秒）；
 - 拒绝未知字段和空白内容，非法请求返回 **422**。
 
+## MCP 与程序级护栏
+
+L4 使用 Python 包 `mcp-server-fetch` 作为本地 MCP Server，配置在
+`opencode.json` 的 `mcp.servers.fetch`：
+
+```powershell
+python -m pip install -r requirements-mcp.txt
+opencode reload
+opencode mcp list   # 应显示 ✓ fetch connected
+```
+
+实际调用通过 MCP 的 `fetch` 工具读取
+`http://127.0.0.1:8000/api/courses`，返回课程名与数量；配置中开启了
+`--allow-private-ips` 以允许访问本机 API。
+
+同一配置文件还包含程序级权限护栏：`Remove-Item *`、`rm -rf *`、`rm -fr *`
+以及 `.env` 编辑会得到 `deny`。实际触发记录显示 shell 调用在进入执行前返回
+`permission.rejected`，测试目录与文件保持不变。
+
 ## 测试
 
 ```powershell
 python -m pytest -q
 ```
 
-当前 **26 项测试全部通过**，覆盖：
+当前 **27 项测试全部通过**，覆盖：
 
 - 健康检查、创建、列表、截止时间排序；
 - 课程列表 `/api/courses` 的大小写/空白合并、数量与排序；
@@ -51,6 +72,7 @@ python -m pytest -q
 - 静态页面服务；
 - Rule R1（用户文本不得进入 `innerHTML`）；
 - Rule R3（前端不得用 localStorage 存任务）；
+- Rule R4（`opencode.json` 的 MCP 与危险命令 deny 规则）；
 - 前端课程筛选必须经过 API。
 
 ## 项目结构
@@ -67,15 +89,16 @@ ddl-radar/
 │  └─ app.js        前端状态、雷达、API 客户端
 ├─ tests/
 │  ├─ test_api.py   API 行为与校验测试
-│  └─ test_rules.py 规则合规检查
+│  └─ test_rules.py 规则与配置合规检查
 ├─ .opencode/
 │  ├─ skills/add-feature/SKILL.md   新增功能流程 Skill
 │  └─ agents/code-reviewer.md       只读代码审查子代理
 ├─ AGENTS.md        项目记忆文件
 ├─ RULES.md         项目规则文件（OpenCode instructions）
 ├─ PLAN.md          先计划后执行的升级计划
-├─ opencode.json    加载 RULES.md 的配置
+├─ opencode.json    指令、MCP fetch 与权限护栏配置
 ├─ requirements.txt
+├─ requirements-mcp.txt
 └─ pytest.ini
 ```
 
@@ -84,6 +107,7 @@ ddl-radar/
 - 截止时间使用当前设备本地时区展示。
 - 删除后 6 秒内可撤销；撤销会通过 API 重新创建该 DDL。
 - 可按课程实时筛选；筛选与关键词搜索叠加，雷达图保留全量课程并淡化不匹配项。
-- 后端是任务数据的唯一来源，v1 前端不再使用 localStorage 保存任务。
+- 后端是任务数据的唯一来源，前端不再使用 localStorage 保存任务。
 - 新增功能流程由 `.opencode/skills/add-feature/SKILL.md` 驱动；代码审查由 `.opencode/agents/code-reviewer.md` 完成。
+- MCP 使用 `mcp-server-fetch`；危险删除命令和 `.env` 编辑由 `opencode.json` 的权限规则程序级拒绝。
 - 数据库和生成的 Word/PDF/ZIP 等产物不提交到 Git。

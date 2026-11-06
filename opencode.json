@@ -1,4 +1,51 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "instructions": ["RULES.md"]
+  "instructions": ["RULES.md"],
+  "permissions": [
+    {
+      "action": "shell",
+      "resource": "Remove-Item *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "rm -rf *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "rm -fr *",
+      "effect": "deny"
+    },
+    {
+      "action": "edit",
+      "resource": "*.env",
+      "effect": "deny"
+    },
+    {
+      "action": "edit",
+      "resource": "*.env.*",
+      "effect": "deny"
+    }
+  ],
+  "mcp": {
+    "servers": {
+      "fetch": {
+        "type": "local",
+        "command": [
+          "python",
+          "-m",
+          "mcp_server_fetch",
+          "--allow-private-ips",
+          "--ignore-robots-txt",
+          "--no-readability-js"
+        ],
+        "timeout": {
+          "startup": 30000,
+          "catalog": 30000,
+          "execution": 30000
+        }
+      }
+    }
+  }
 }
