@@ -67,10 +67,10 @@ def create_app(db_path: str | Path | None = None) -> FastAPI:
     def list_courses(connection: Connection) -> list[CourseSummary]:
         rows = connection.execute(
             """
-            SELECT course AS name, COUNT(*) AS count
+            SELECT MIN(course) AS name, COUNT(*) AS count
             FROM deadlines
             GROUP BY course COLLATE NOCASE
-            ORDER BY count DESC, course COLLATE NOCASE ASC, course ASC
+            ORDER BY count DESC, name COLLATE NOCASE ASC, name ASC
             """
         ).fetchall()
         return [

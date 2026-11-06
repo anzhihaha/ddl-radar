@@ -47,7 +47,15 @@ def test_frontend_loads_and_deletes_through_api():
 
 def test_frontend_loads_courses_through_api():
     """The course filter consumes the /api/courses endpoint."""
-    assert "COURSES_API" in APP_SOURCE
+    assert 'const COURSES_API = "/api/courses";' in APP_SOURCE
     assert "fetchCourses()" in APP_SOURCE
-    assert "courseFilter" in APP_SOURCE
     assert "option.textContent" in APP_SOURCE
+
+
+def test_course_filter_is_combined_with_search_in_the_visible_items_pipeline():
+    """Course filtering feeds the same list pipeline as keyword search."""
+    assert "const filteredByCourse = state.courseFilter" in APP_SOURCE
+    assert "sortedItems.filter((item) => matchesCourseFilter(item))" in APP_SOURCE
+    assert "filteredByCourse.filter((item) => matchesSearch(item, tokens))" in APP_SOURCE
+    assert 'els.courseFilter.addEventListener("change"' in APP_SOURCE
+    assert "function clearAllFilters(" in APP_SOURCE

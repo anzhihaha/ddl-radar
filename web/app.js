@@ -116,6 +116,7 @@
   let targetCardTimer = null;
   let visibleCourseCount = 0;
   let courseSummaries = [];
+  let courseSummariesRequestId = 0;
 
   init();
 
@@ -222,7 +223,9 @@
             ? entry.name
             : "";
       const count =
-        typeof entry === "object" && Number.isFinite(Number(entry.count))
+        entry !== null &&
+        typeof entry === "object" &&
+        Number.isFinite(Number(entry.count))
           ? Number(entry.count)
           : 1;
 
@@ -255,9 +258,18 @@
   }
 
   async function refreshCourseSummaries() {
+    const requestId = ++courseSummariesRequestId;
+
     try {
-      courseSummaries = normalizeCourseSummaries(await fetchCourses());
+      const nextSummaries = normalizeCourseSummaries(await fetchCourses());
+      if (requestId !== courseSummariesRequestId) {
+        return;
+      }
+      courseSummaries = nextSummaries;
     } catch (error) {
+      if (requestId !== courseSummariesRequestId) {
+        return;
+      }
       console.warn("DDL Radar: using locally derived course list.", error);
       courseSummaries = deriveCourseSummaries();
     }
@@ -441,6 +453,7 @@
 
       state.items.push(created);
       newlyAddedId = created.id;
+      // Clear both filters so the new deadline is visible immediately.
       els.search.value = "";
       state.courseFilter = "";
       setConnectionState("online");
@@ -556,8 +569,6 @@
     const courseMap = new Map(courseGroups.map((group) => [group.key, group]));
     const fragment = document.createDocumentFragment();
 
-    visibleCourseCount = courseGroups.length;
-
     for (const item of visibleItems) {
       const courseMeta =
         courseMap.get(normalizeSearch(item.course)) ||
@@ -594,8 +605,9 @@
           `没有找到包含「${query}」的 DDL 或课程。换个关键词，或清空搜索。`
         );
       }
-      setText(els.searchEmptyClear, courseFilter ? "清除筛选" : "清空搜索");
+      setText(els.searchEmptyClear, courseFilter ? "清除全部筛选" : "清空搜索");
     } else {
+      setText(els.searchEmptyHeading, "没有找到匹配的 DDL");
       setText(els.searchEmptyText, "");
     }
 

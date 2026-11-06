@@ -849,6 +849,14 @@ svg {
   box-shadow: 0 0 0 3px rgba(25, 23, 19, 0.045);
 }
 
+.course-select:disabled,
+.course-select:disabled:hover {
+  background: rgba(255, 253, 248, 0.58);
+  border-color: var(--line);
+  opacity: 0.55;
+  cursor: default;
+}
+
 .course-filter::after {
   position: absolute;
   top: 50%;

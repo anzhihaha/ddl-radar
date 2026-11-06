@@ -26,6 +26,8 @@ python -m uvicorn backend.main:app --reload --port 8000
 | `POST` | `/api/deadlines` | 新建 DDL，字段为 `title`、`course`、`due`（Unix 毫秒） |
 | `DELETE` | `/api/deadlines/{id}` | 删除 DDL；不存在时返回 404 |
 
+`/api/courses` 按大小写不敏感合并课程；组名取该组字典序最小的写法，结果按数量降序、名称升序排列。
+
 请求由 Pydantic 校验：
 
 - `title`：去除多余空白后 1–100 字；
@@ -39,10 +41,10 @@ python -m uvicorn backend.main:app --reload --port 8000
 python -m pytest -q
 ```
 
-当前 **24 项测试全部通过**，覆盖：
+当前 **26 项测试全部通过**，覆盖：
 
 - 健康检查、创建、列表、截止时间排序；
-- 课程列表 `/api/courses` 的去重、数量与排序；
+- 课程列表 `/api/courses` 的大小写/空白合并、数量与排序；
 - 删除成功和 404；
 - 空白标题、空白课程、非法时间、未知字段等 422 场景；
 - XSS 标题原样存储；

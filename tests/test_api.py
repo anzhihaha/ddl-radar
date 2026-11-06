@@ -136,6 +136,27 @@ def test_list_courses_returns_counts_and_is_sorted(client):
     ]
 
 
+def test_list_courses_groups_case_and_whitespace_variants(client):
+    for title, course in (
+        ("C 作业 1", "C语言"),
+        ("C 作业 2", "c语言"),
+        ("C 作业 3", "  C语言  "),
+        ("实验一", "数据结构"),
+        ("实验二", " 数据结构 "),
+    ):
+        response = client.post(
+            "/api/deadlines", json=make_payload(title=title, course=course)
+        )
+        assert response.status_code == 201
+
+    response = client.get("/api/courses")
+    assert response.status_code == 200
+    assert response.json() == [
+        {"name": "C语言", "count": 3},
+        {"name": "数据结构", "count": 2},
+    ]
+
+
 def test_deleting_last_deadline_removes_course(client):
     created = client.post(
         "/api/deadlines", json=make_payload(course="大学英语")
