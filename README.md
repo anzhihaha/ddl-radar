@@ -3,6 +3,7 @@
 课程截止日期雷达，已从静态 localStorage 版本升级为 **FastAPI + SQLite** 前后端应用。
 原来的添加、删除（可撤销）、搜索、按时间排序、临期高亮和课程雷达都保留，数据改由后端持久化。
 v2 增加课程筛选、`add-feature` Skill、`code-reviewer` 子代理、MCP 外部读取和程序级危险命令护栏。
+v3（L5）增加学期统计页 `/stats`、`/api/stats` 和 iCalendar 导出 `/api/export.ics`。
 
 ## 快速开始
 
@@ -25,6 +26,8 @@ python -m uvicorn backend.main:app --reload --port 8000
 | `GET` | `/api/health` | 健康检查 |
 | `GET` | `/api/deadlines` | 按截止时间升序返回全部 DDL |
 | `GET` | `/api/courses` | 返回课程名称与 DDL 数量，用于下拉筛选 |
+| `GET` | `/api/stats` | 学期统计：总数、逾期/24h/3 天/待办与各课程数量 |
+| `GET` | `/api/export.ics` | 导出全部待办为 iCalendar（`.ics`） |
 | `POST` | `/api/deadlines` | 新建 DDL，字段为 `title`、`course`、`due`（Unix 毫秒） |
 | `DELETE` | `/api/deadlines/{id}` | 删除 DDL；不存在时返回 404 |
 
@@ -62,10 +65,13 @@ opencode mcp list   # 应显示 ✓ fetch connected
 python -m pytest -q
 ```
 
-当前 **27 项测试全部通过**，覆盖：
+当前 **32 项测试全部通过**，覆盖：
 
 - 健康检查、创建、列表、截止时间排序；
 - 课程列表 `/api/courses` 的大小写/空白合并、数量与排序；
+- 学期统计 `/api/stats` 的逾期/24h/3 天/待办分桶与课程汇总；
+- iCalendar 导出 `/api/export.ics` 的事件、转义和空数据状态；
+- 统计页 `/stats` 的静态服务；
 - 删除成功和 404；
 - 空白标题、空白课程、非法时间、未知字段等 422 场景；
 - XSS 标题原样存储；
@@ -85,6 +91,7 @@ ddl-radar/
 │  └─ schemas.py    Pydantic 请求/响应模型
 ├─ web/
 │  ├─ index.html
+│  ├─ stats.html    学期统计页
 │  ├─ styles.css
 │  └─ app.js        前端状态、雷达、API 客户端
 ├─ tests/
@@ -107,6 +114,7 @@ ddl-radar/
 - 截止时间使用当前设备本地时区展示。
 - 删除后 6 秒内可撤销；撤销会通过 API 重新创建该 DDL。
 - 可按课程实时筛选；筛选与关键词搜索叠加，雷达图保留全量课程并淡化不匹配项。
+- 首页页脚提供“学期统计”和“导出到日历”两个入口；统计页和 `.ics` 都从 SQLite 实时读取。
 - 后端是任务数据的唯一来源，前端不再使用 localStorage 保存任务。
 - 新增功能流程由 `.opencode/skills/add-feature/SKILL.md` 驱动；代码审查由 `.opencode/agents/code-reviewer.md` 完成。
 - MCP 使用 `mcp-server-fetch`；危险删除命令和 `.env` 编辑由 `opencode.json` 的权限规则程序级拒绝。
