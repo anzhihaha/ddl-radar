@@ -36,3 +36,15 @@ def connect(db_path: str | Path = DEFAULT_DB_PATH) -> sqlite3.Connection:
     connection = sqlite3.connect(Path(db_path), timeout=5)
     connection.row_factory = sqlite3.Row
     return connection
+
+
+def list_course_counts(connection: sqlite3.Connection) -> list[sqlite3.Row]:
+    """Return deterministic per-course totals shared by courses and stats."""
+    return connection.execute(
+        """
+        SELECT MIN(course) AS name, COUNT(*) AS count
+        FROM deadlines
+        GROUP BY course COLLATE NOCASE
+        ORDER BY count DESC, name COLLATE NOCASE ASC, name ASC
+        """
+    ).fetchall()

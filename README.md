@@ -74,13 +74,15 @@ opencode mcp list   # 应显示 ✓ fetch connected
 python -m pytest -q
 ```
 
-当前 **32 项测试全部通过**，覆盖：
+当前 **34 项测试全部通过**，并额外提供独立的 HTTP 端到端流程测试，覆盖：
 
 - 健康检查、创建、列表、截止时间排序；
 - 课程列表 `/api/courses` 的大小写/空白合并、数量与排序；
 - 学期统计 `/api/stats` 的逾期/24h/3 天/待办分桶与课程汇总；
 - iCalendar 导出 `/api/export.ics` 的事件、转义和空数据状态；
 - 统计页 `/stats` 的静态服务；
+- 课程与统计共享同一份课程聚合结果；
+- `tests_e2e/test_user_flow.py`：创建 → 列表 → 课程 → 统计 → ICS → 页面 → 删除；
 - 删除成功和 404；
 - 空白标题、空白课程、非法时间、未知字段等 422 场景；
 - XSS 标题原样存储；
@@ -106,6 +108,8 @@ ddl-radar/
 ├─ tests/
 │  ├─ test_api.py   API 行为与校验测试
 │  └─ test_rules.py 规则与配置合规检查
+├─ tests_e2e/
+│  └─ test_user_flow.py  独立启动服务的 HTTP 端到端流程
 ├─ .opencode/
 │  ├─ skills/add-feature/SKILL.md   新增功能流程 Skill
 │  └─ agents/code-reviewer.md       只读代码审查子代理
@@ -127,7 +131,7 @@ ddl-radar/
 
 - 截止时间使用当前设备本地时区展示。
 - 删除后 6 秒内可撤销；撤销会通过 API 重新创建该 DDL。
-- 可按课程实时筛选；筛选与关键词搜索叠加，雷达图保留全量课程并淡化不匹配项。
+- 可按课程筛选、只看已逾期，并与关键词搜索叠加；列表严格过滤，雷达保留全量课程并淡化不匹配项。
 - 首页页脚提供“学期统计”和“导出到日历”两个入口；统计页和 `.ics` 都从 SQLite 实时读取。
 - 后端是任务数据的唯一来源，前端不再使用 localStorage 保存任务。
 - 新增功能流程由 `.opencode/skills/add-feature/SKILL.md` 驱动；代码审查由 `.opencode/agents/code-reviewer.md` 完成。

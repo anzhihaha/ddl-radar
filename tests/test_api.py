@@ -255,6 +255,23 @@ def test_stats_page_is_served(client):
     assert "/api/stats" in response.text
 
 
+def test_courses_and_stats_share_course_counts(client):
+    for title, course in (
+        ("A", "数据结构"),
+        ("B", "数据结构"),
+        ("C", "C语言"),
+    ):
+        assert client.post(
+            "/api/deadlines",
+            json=make_payload(title=title, course=course),
+        ).status_code == 201
+
+    courses = client.get("/api/courses").json()
+    stats = client.get("/api/stats").json()
+    assert stats["by_course"] == courses
+    assert stats["total"] == sum(item["count"] for item in courses)
+
+
 def test_static_frontend_is_served(client):
     response = client.get("/")
     assert response.status_code == 200

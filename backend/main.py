@@ -12,7 +12,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from .db import DEFAULT_DB_PATH, connect, init_db
+from .db import DEFAULT_DB_PATH, connect, init_db, list_course_counts
 from .schemas import CourseSummary, DeadlineCreate, DeadlineOut, StatsOut
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -84,14 +84,7 @@ def create_app(db_path: str | Path | None = None) -> FastAPI:
 
     @app.get("/api/courses", response_model=list[CourseSummary], tags=["courses"])
     def list_courses(connection: Connection) -> list[CourseSummary]:
-        rows = connection.execute(
-            """
-            SELECT MIN(course) AS name, COUNT(*) AS count
-            FROM deadlines
-            GROUP BY course COLLATE NOCASE
-            ORDER BY count DESC, name COLLATE NOCASE ASC, name ASC
-            """
-        ).fetchall()
+        rows = list_course_counts(connection)
         return [
             CourseSummary(name=row["name"], count=row["count"])
             for row in rows
@@ -149,14 +142,7 @@ def create_app(db_path: str | Path | None = None) -> FastAPI:
         critical = sum(1 for row in rows if now < row["due"] <= now + day)
         soon = sum(1 for row in rows if now + day < row["due"] <= now + 3 * day)
         safe = sum(1 for row in rows if row["due"] > now + 3 * day)
-        course_rows = connection.execute(
-            """
-            SELECT MIN(course) AS name, COUNT(*) AS count
-            FROM deadlines
-            GROUP BY course COLLATE NOCASE
-            ORDER BY count DESC, name COLLATE NOCASE ASC, name ASC
-            """
-        ).fetchall()
+        course_rows = list_course_counts(connection)
         return StatsOut(
             total=len(rows),
             overdue=overdue,
