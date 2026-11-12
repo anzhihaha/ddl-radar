@@ -167,6 +167,41 @@ def test_deleting_last_deadline_removes_course(client):
     assert client.get("/api/courses").json() == []
 
 
+def test_export_ics_contains_events_and_escapes_text(client):
+    created = client.post(
+        "/api/deadlines",
+        json=make_payload(
+            title="复习,考试;准备",
+            course="数据结构",
+            due=1_800_000_000_000,
+        ),
+    ).json()
+
+    response = client.get("/api/export.ics")
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/calendar")
+    assert response.headers["content-disposition"] == (
+        'attachment; filename="ddl-radar.ics"'
+    )
+
+    text = response.text
+    assert text.startswith("BEGIN:VCALENDAR\r\n")
+    assert text.endswith("END:VCALENDAR\r\n")
+    assert text.count("BEGIN:VEVENT") == 1
+    assert f"UID:{created['id']}@ddl-radar" in text
+    assert "DTSTART:20270115T080000Z" in text
+    assert "SUMMARY:复习\\,考试\\;准备" in text
+    assert "DESCRIPTION:课程：数据结构" in text
+
+
+def test_export_ics_without_deadlines_is_still_valid(client):
+    response = client.get("/api/export.ics")
+    assert response.status_code == 200
+    assert "BEGIN:VCALENDAR" in response.text
+    assert "END:VCALENDAR" in response.text
+    assert "BEGIN:VEVENT" not in response.text
+
+
 def test_static_frontend_is_served(client):
     response = client.get("/")
     assert response.status_code == 200
