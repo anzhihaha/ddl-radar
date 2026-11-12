@@ -72,9 +72,12 @@ opencode mcp list   # 应显示 ✓ fetch connected
 
 ```powershell
 python -m pytest -q
+python -m pytest -q tests_e2e
+npm install
+node tests_e2e/overdue.spec.js
 ```
 
-当前 **36 项测试全部通过**，并额外提供独立的 HTTP 端到端流程测试，覆盖：
+当前 **41 项测试全部通过**，并额外提供 HTTP 端到端与浏览器端到端流程测试，覆盖：
 
 - 健康检查、创建、列表、截止时间排序；
 - 课程列表 `/api/courses` 的大小写/空白合并、数量与排序；
@@ -107,9 +110,11 @@ ddl-radar/
 │  └─ app.js        前端状态、雷达、API 客户端
 ├─ tests/
 │  ├─ test_api.py   API 行为与校验测试
+│  ├─ test_units.py 纯函数与 Pydantic 单元测试
 │  └─ test_rules.py 规则与配置合规检查
 ├─ tests_e2e/
-│  └─ test_user_flow.py  独立启动服务的 HTTP 端到端流程
+│  ├─ test_user_flow.py  独立启动服务的 HTTP 端到端流程
+│  └─ overdue.spec.js    Playwright Core + Edge 浏览器端到端流程
 ├─ .opencode/
 │  ├─ skills/add-feature/SKILL.md   新增功能流程 Skill
 │  └─ agents/code-reviewer.md       只读代码审查子代理

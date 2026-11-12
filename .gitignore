@@ -4,6 +4,10 @@ __pycache__/
 .venv/
 .pytest_cache/
 
+# Node / browser E2E
+node_modules/
+
+
 # Runtime data
 data/
 *.db
