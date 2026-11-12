@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import time
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -200,6 +202,57 @@ def test_export_ics_without_deadlines_is_still_valid(client):
     assert "BEGIN:VCALENDAR" in response.text
     assert "END:VCALENDAR" in response.text
     assert "BEGIN:VEVENT" not in response.text
+
+
+def test_stats_empty_state(client):
+    response = client.get("/api/stats")
+    assert response.status_code == 200
+    assert response.json() == {
+        "total": 0,
+        "overdue": 0,
+        "critical": 0,
+        "soon": 0,
+        "safe": 0,
+        "by_course": [],
+    }
+
+
+def test_stats_counts_statuses_and_courses(client):
+    now = int(time.time() * 1000)
+    day = 24 * 60 * 60 * 1000
+    payloads = [
+        ("过期任务", "数据结构", now - 1),
+        ("24 小时任务", "数据结构", now + 60 * 60 * 1000),
+        ("三天内任务", "C语言", now + 2 * day),
+        ("远期任务", "C语言", now + 10 * day),
+    ]
+    for title, course, due in payloads:
+        response = client.post(
+            "/api/deadlines",
+            json=make_payload(title=title, course=course, due=due),
+        )
+        assert response.status_code == 201
+
+    stats = client.get("/api/stats")
+    assert stats.status_code == 200
+    assert stats.json() == {
+        "total": 4,
+        "overdue": 1,
+        "critical": 1,
+        "soon": 1,
+        "safe": 1,
+        "by_course": [
+            {"name": "C语言", "count": 2},
+            {"name": "数据结构", "count": 2},
+        ],
+    }
+
+
+def test_stats_page_is_served(client):
+    response = client.get("/stats")
+    assert response.status_code == 200
+    assert "学期统计" in response.text
+    assert "/api/stats" in response.text
 
 
 def test_static_frontend_is_served(client):
