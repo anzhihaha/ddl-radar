@@ -1,0 +1,11 @@
+[[command]]
+name = "full test suite"
+kind = "test"
+run = "python -m pytest -q"
+timeout = 300
+
+[[command]]
+name = "e2e user flow"
+kind = "test"
+run = "python -m pytest -q tests_e2e"
+timeout = 300
