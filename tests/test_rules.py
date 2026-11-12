@@ -5,6 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 APP_SOURCE = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+API_SOURCE = (ROOT / "web" / "api.js").read_text(encoding="utf-8")
 INDEX_HTML = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
 OPENCODE_CONFIG = json.loads((ROOT / "opencode.json").read_text(encoding="utf-8"))
 
@@ -50,7 +51,8 @@ def test_frontend_loads_and_deletes_through_api():
 
 def test_frontend_loads_courses_through_api():
     """The course filter consumes the /api/courses endpoint."""
-    assert 'const COURSES_API = "/api/courses";' in APP_SOURCE
+    assert 'const COURSES_API = "/api/courses";' in API_SOURCE
+    assert "window.DDLRadarApi" in API_SOURCE
     assert "fetchCourses()" in APP_SOURCE
     assert "option.textContent" in APP_SOURCE
 

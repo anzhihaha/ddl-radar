@@ -1,8 +1,13 @@
 "use strict";
 
 (() => {
-  const API_BASE = "/api/deadlines";
-  const COURSES_API = "/api/courses";
+  const {
+    fetchDeadlines,
+    fetchCourses,
+    createRemoteDeadline,
+    deleteRemoteDeadline,
+  } = window.DDLRadarApi;
+  const { normalizeSearch, matchesSearch } = window.DDLRadarFilters;
   const DAY_MS = 24 * 60 * 60 * 1000;
   const WEEKDAYS = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
   const STATUSES = ["overdue", "critical", "soon", "safe"];
@@ -159,58 +164,6 @@
     });
   }
 
-  async function requestJson(path, options = {}) {
-    const headers = {
-      Accept: "application/json",
-      ...(options.headers || {}),
-    };
-
-    if (options.body !== undefined && !headers["Content-Type"]) {
-      headers["Content-Type"] = "application/json";
-    }
-
-    let response;
-
-    try {
-      response = await fetch(path, { ...options, headers });
-    } catch (error) {
-      throw new Error("网络请求失败，请确认后端已启动。");
-    }
-
-    if (!response.ok) {
-      let message = `请求失败（${response.status}）`;
-
-      try {
-        const body = await response.json();
-        if (typeof body.detail === "string") {
-          message = body.detail;
-        } else if (Array.isArray(body.detail)) {
-          message = "提交内容不合法，请检查标题、课程和截止时间。";
-        }
-      } catch (error) {
-        // Keep the status-based fallback when the response is not JSON.
-      }
-
-      const apiError = new Error(message);
-      apiError.status = response.status;
-      throw apiError;
-    }
-
-    if (response.status === 204) {
-      return null;
-    }
-
-    return response.json();
-  }
-
-  function fetchDeadlines() {
-    return requestJson(API_BASE, { cache: "no-store" });
-  }
-
-  function fetchCourses() {
-    return requestJson(COURSES_API, { cache: "no-store" });
-  }
-
   function normalizeCourseSummaries(raw) {
     if (!Array.isArray(raw)) {
       return [];
@@ -304,19 +257,6 @@
     els.courseFilter.replaceChildren(fragment);
     els.courseFilter.value = state.courseFilter;
     els.courseFilter.disabled = courseSummaries.length === 0;
-  }
-
-  function createRemoteDeadline(payload) {
-    return requestJson(API_BASE, {
-      method: "POST",
-      body: JSON.stringify(payload),
-    });
-  }
-
-  function deleteRemoteDeadline(id) {
-    return requestJson(`${API_BASE}/${encodeURIComponent(id)}`, {
-      method: "DELETE",
-    });
   }
 
   function normalizeApiItem(raw) {
@@ -694,29 +634,23 @@
     return normalizeSearch(getSearchQuery()).split(/\s+/).filter(Boolean);
   }
 
-  function matchesSearch(item, tokens) {
-    const haystack = normalizeSearch(`${item.title} ${item.course || ""}`);
-    return tokens.every((token) => haystack.includes(token));
-  }
-
   function matchesCourseFilter(item) {
-    if (!state.courseFilter) {
-      return true;
-    }
-
-    return normalizeSearch(item.course) === normalizeSearch(state.courseFilter);
+    return window.DDLRadarFilters.matchesCourseFilter(
+      item,
+      state.courseFilter
+    );
   }
 
   function matchesOverdueFilter(item, now) {
-    return !state.overdueOnly || item.due <= now;
+    return window.DDLRadarFilters.matchesOverdueFilter(
+      item,
+      now,
+      state.overdueOnly
+    );
   }
 
   function getSearchQuery() {
     return els.search.value.trim();
-  }
-
-  function normalizeSearch(value) {
-    return value.toLocaleLowerCase("zh-CN").normalize("NFKC");
   }
 
   function syncSearchUi() {
