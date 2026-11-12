@@ -4,6 +4,7 @@ import sqlite3
 import time
 import uuid
 from collections.abc import Iterator
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Annotated
 
@@ -35,6 +36,23 @@ def row_to_deadline(row: sqlite3.Row) -> DeadlineOut:
         course=row["course"],
         due=row["due"],
         createdAt=row["created_at"],
+    )
+
+
+def escape_ical_text(value: str) -> str:
+    """Escape text values for RFC 5545 TEXT properties."""
+    return (
+        value.replace("\\", "\\\\")
+        .replace("\n", "\\n")
+        .replace(";", "\\;")
+        .replace(",", "\\,")
+    )
+
+
+def format_ical_utc(timestamp_ms: int) -> str:
+    return (
+        datetime.fromtimestamp(timestamp_ms / 1000, tz=timezone.utc)
+        .strftime("%Y%m%dT%H%M%SZ")
     )
 
 
@@ -77,6 +95,47 @@ def create_app(db_path: str | Path | None = None) -> FastAPI:
             CourseSummary(name=row["name"], count=row["count"])
             for row in rows
         ]
+
+    @app.get("/api/export.ics", tags=["export"])
+    def export_ics(connection: Connection) -> Response:
+        """Export all still-open deadlines as a valid iCalendar feed."""
+        rows = connection.execute(
+            """
+            SELECT id, title, course, due
+            FROM deadlines
+            ORDER BY due ASC, created_at ASC
+            """
+        ).fetchall()
+        stamp = datetime.now(tz=timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        lines = [
+            "BEGIN:VCALENDAR",
+            "VERSION:2.0",
+            "PRODID:-//DDL Radar//DDL Radar v2//ZH",
+            "CALSCALE:GREGORIAN",
+            "METHOD:PUBLISH",
+            "X-WR-CALNAME:DDL Radar",
+        ]
+        for row in rows:
+            lines.extend(
+                [
+                    "BEGIN:VEVENT",
+                    f"UID:{row['id']}@ddl-radar",
+                    f"DTSTAMP:{stamp}",
+                    f"DTSTART:{format_ical_utc(row['due'])}",
+                    f"SUMMARY:{escape_ical_text(row['title'])}",
+                    f"DESCRIPTION:课程：{escape_ical_text(row['course'])}",
+                    "END:VEVENT",
+                ]
+            )
+        lines.append("END:VCALENDAR")
+        calendar = "\r\n".join(lines) + "\r\n"
+        return Response(
+            content=calendar,
+            media_type="text/calendar; charset=utf-8",
+            headers={
+                "Content-Disposition": 'attachment; filename="ddl-radar.ics"'
+            },
+        )
 
     @app.post(
         "/api/deadlines",
