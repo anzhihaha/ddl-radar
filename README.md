@@ -74,7 +74,7 @@ opencode mcp list   # 应显示 ✓ fetch connected
 python -m pytest -q
 ```
 
-当前 **34 项测试全部通过**，并额外提供独立的 HTTP 端到端流程测试，覆盖：
+当前 **36 项测试全部通过**，并额外提供独立的 HTTP 端到端流程测试，覆盖：
 
 - 健康检查、创建、列表、截止时间排序；
 - 课程列表 `/api/courses` 的大小写/空白合并、数量与排序；

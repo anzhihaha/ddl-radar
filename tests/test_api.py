@@ -204,6 +204,18 @@ def test_export_ics_without_deadlines_is_still_valid(client):
     assert "BEGIN:VEVENT" not in response.text
 
 
+def test_export_ics_orders_events_by_due(client):
+    for title, due in (("later", 1_800_000_100_000), ("earlier", 1_800_000_000_000)):
+        assert client.post(
+            "/api/deadlines",
+            json=make_payload(title=title, due=due),
+        ).status_code == 201
+
+    text = client.get("/api/export.ics").text
+    assert text.index("SUMMARY:earlier") < text.index("SUMMARY:later")
+    assert text.count("BEGIN:VEVENT") == 2
+
+
 def test_stats_empty_state(client):
     response = client.get("/api/stats")
     assert response.status_code == 200
@@ -246,6 +258,22 @@ def test_stats_counts_statuses_and_courses(client):
             {"name": "数据结构", "count": 2},
         ],
     }
+
+
+def test_stats_all_overdue_has_no_safe_bucket(client):
+    now = int(time.time() * 1000)
+    for title in ("逾期一", "逾期二"):
+        assert client.post(
+            "/api/deadlines",
+            json=make_payload(title=title, due=now - 1000),
+        ).status_code == 201
+
+    stats = client.get("/api/stats").json()
+    assert stats["total"] == 2
+    assert stats["overdue"] == 2
+    assert stats["critical"] == 0
+    assert stats["soon"] == 0
+    assert stats["safe"] == 0
 
 
 def test_stats_page_is_served(client):
