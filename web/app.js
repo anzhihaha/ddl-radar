@@ -50,6 +50,7 @@
     items: [],
     sort: "asc",
     courseFilter: "",
+    overdueOnly: false,
   };
 
   const els = {
@@ -71,6 +72,8 @@
     searchClear: document.querySelector("#searchClear"),
     searchHint: document.querySelector("#searchHint"),
     courseFilter: document.querySelector("#courseFilter"),
+    overdueFilter: document.querySelector("#overdueFilter"),
+    overdueFilterCount: document.querySelector("#overdueFilterCount"),
     listCount: document.querySelector("#listCount"),
     sortButton: document.querySelector("#sortButton"),
     sortLabel: document.querySelector("#sortLabel"),
@@ -371,6 +374,10 @@
       state.courseFilter = els.courseFilter.value;
       render();
     });
+    els.overdueFilter.addEventListener("click", () => {
+      state.overdueOnly = !state.overdueOnly;
+      render();
+    });
 
     els.list.addEventListener("click", (event) => {
       const deleteButton = event.target.closest(".delete-button");
@@ -453,9 +460,10 @@
 
       state.items.push(created);
       newlyAddedId = created.id;
-      // Clear both filters so the new deadline is visible immediately.
+      // Clear every filter so the new deadline is visible immediately.
       els.search.value = "";
       state.courseFilter = "";
+      state.overdueOnly = false;
       setConnectionState("online");
       await refreshCourseSummaries();
       render();
@@ -561,9 +569,10 @@
     const now = Date.now();
     const query = getSearchQuery();
     const courseFilter = state.courseFilter;
+    const overdueOnly = state.overdueOnly;
     const hasItems = state.items.length > 0;
-    const hasActiveFilter = Boolean(query || courseFilter);
-    const visibleItems = getVisibleItems();
+    const hasActiveFilter = Boolean(query || courseFilter || overdueOnly);
+    const visibleItems = getVisibleItems(now);
     const noMatches = hasItems && hasActiveFilter && visibleItems.length === 0;
     const courseGroups = getCourseGroups(state.items);
     const courseMap = new Map(courseGroups.map((group) => [group.key, group]));
@@ -589,7 +598,25 @@
     els.searchEmptyState.hidden = !noMatches;
 
     if (noMatches) {
-      if (courseFilter && query) {
+      if (overdueOnly && courseFilter && query) {
+        setText(els.searchEmptyHeading, "没有找到匹配的 DDL");
+        setText(
+          els.searchEmptyText,
+          `课程「${courseFilter}」中没有包含「${query}」且已逾期的 DDL。`
+        );
+      } else if (overdueOnly && courseFilter) {
+        setText(els.searchEmptyHeading, "这门课没有已逾期的 DDL");
+        setText(
+          els.searchEmptyText,
+          `课程「${courseFilter}」下还没有已逾期的 DDL。`
+        );
+      } else if (overdueOnly && query) {
+        setText(els.searchEmptyHeading, "没有找到已逾期的 DDL");
+        setText(els.searchEmptyText, `没有包含「${query}」且已逾期的 DDL。`);
+      } else if (overdueOnly) {
+        setText(els.searchEmptyHeading, "目前没有已逾期的 DDL");
+        setText(els.searchEmptyText, "所有 DDL 都还在截止时间之内。");
+      } else if (courseFilter && query) {
         setText(els.searchEmptyHeading, "没有找到匹配的 DDL");
         setText(
           els.searchEmptyText,
@@ -605,7 +632,10 @@
           `没有找到包含「${query}」的 DDL 或课程。换个关键词，或清空搜索。`
         );
       }
-      setText(els.searchEmptyClear, courseFilter ? "清除全部筛选" : "清空搜索");
+      setText(
+        els.searchEmptyClear,
+        overdueOnly || courseFilter ? "清除全部筛选" : "清空搜索"
+      );
     } else {
       setText(els.searchEmptyHeading, "没有找到匹配的 DDL");
       setText(els.searchEmptyText, "");
@@ -635,7 +665,7 @@
     updateRadarSummary(now);
   }
 
-  function getVisibleItems() {
+  function getVisibleItems(now = Date.now()) {
     const direction = state.sort === "asc" ? 1 : -1;
     const sortedItems = [...state.items].sort((a, b) => {
       const dueDifference = a.due - b.due;
@@ -648,13 +678,16 @@
     const filteredByCourse = state.courseFilter
       ? sortedItems.filter((item) => matchesCourseFilter(item))
       : sortedItems;
+    const filteredByOverdue = state.overdueOnly
+      ? filteredByCourse.filter((item) => matchesOverdueFilter(item, now))
+      : filteredByCourse;
     const tokens = getSearchTokens();
 
     if (tokens.length === 0) {
-      return filteredByCourse;
+      return filteredByOverdue;
     }
 
-    return filteredByCourse.filter((item) => matchesSearch(item, tokens));
+    return filteredByOverdue.filter((item) => matchesSearch(item, tokens));
   }
 
   function getSearchTokens() {
@@ -672,6 +705,10 @@
     }
 
     return normalizeSearch(item.course) === normalizeSearch(state.courseFilter);
+  }
+
+  function matchesOverdueFilter(item, now) {
+    return !state.overdueOnly || item.due <= now;
   }
 
   function getSearchQuery() {
@@ -701,7 +738,9 @@
   function clearAllFilters({ focus = true } = {}) {
     els.search.value = "";
     state.courseFilter = "";
+    state.overdueOnly = false;
     els.courseFilter.value = "";
+    els.overdueFilter.setAttribute("aria-pressed", "false");
     syncSearchUi();
     render();
 
@@ -907,6 +946,7 @@
     const queryTokens = getSearchTokens();
     const hasQuery = queryTokens.length > 0;
     const hasCourseFilter = Boolean(state.courseFilter);
+    const hasOverdueFilter = state.overdueOnly;
     const selectedCourseKey = normalizeSearch(state.courseFilter);
     const groupCount = groups.length;
     const sectorAngle = groupCount > 0 ? (Math.PI * 2) / groupCount : 0;
@@ -985,7 +1025,9 @@
       const groupHasMatch =
         (!hasQuery ||
           group.items.some((item) => matchesSearch(item, queryTokens))) &&
-        (!hasCourseFilter || normalizeSearch(group.name) === selectedCourseKey);
+        (!hasCourseFilter || normalizeSearch(group.name) === selectedCourseKey) &&
+        (!hasOverdueFilter ||
+          group.items.some((item) => matchesOverdueFilter(item, now)));
 
       label.className = "radar-course-label";
 
@@ -1067,7 +1109,8 @@
 
       if (
         (hasQuery && !matchesSearch(item, queryTokens)) ||
-        (hasCourseFilter && !matchesCourseFilter(item))
+        (hasCourseFilter && !matchesCourseFilter(item)) ||
+        (hasOverdueFilter && !matchesOverdueFilter(item, now))
       ) {
         dot.classList.add("is-muted");
       }
@@ -1243,7 +1286,7 @@
   function locateDeadline(id) {
     let card = findDeadlineCard(id);
 
-    if (!card && (getSearchQuery() || state.courseFilter)) {
+    if (!card && (getSearchQuery() || state.courseFilter || state.overdueOnly)) {
       clearAllFilters({ focus: false });
       card = findDeadlineCard(id);
     }
@@ -1413,6 +1456,12 @@
     setText(els.statOpen, String(state.items.length));
     setText(els.statUrgent, String(urgent));
     setText(els.statOverdue, String(overdue));
+    setText(els.overdueFilterCount, String(overdue));
+    els.overdueFilter.disabled = overdue === 0 && !state.overdueOnly;
+    els.overdueFilter.setAttribute(
+      "aria-pressed",
+      String(state.overdueOnly)
+    );
 
     els.statUrgent.parentElement.dataset.active = String(urgent > 0);
     els.statOverdue.parentElement.dataset.active = String(overdue > 0);

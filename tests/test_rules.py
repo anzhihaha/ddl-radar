@@ -5,6 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 APP_SOURCE = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+INDEX_HTML = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
 OPENCODE_CONFIG = json.loads((ROOT / "opencode.json").read_text(encoding="utf-8"))
 
 
@@ -58,9 +59,21 @@ def test_course_filter_is_combined_with_search_in_the_visible_items_pipeline():
     """Course filtering feeds the same list pipeline as keyword search."""
     assert "const filteredByCourse = state.courseFilter" in APP_SOURCE
     assert "sortedItems.filter((item) => matchesCourseFilter(item))" in APP_SOURCE
-    assert "filteredByCourse.filter((item) => matchesSearch(item, tokens))" in APP_SOURCE
+    assert "filteredByOverdue.filter((item) => matchesSearch(item, tokens))" in APP_SOURCE
     assert 'els.courseFilter.addEventListener("change"' in APP_SOURCE
     assert "function clearAllFilters(" in APP_SOURCE
+
+
+def test_overdue_filter_is_wired_into_the_visible_items_pipeline():
+    """The overdue filter is combined with course and keyword filters."""
+    assert 'id="overdueFilter"' in INDEX_HTML
+    assert 'aria-pressed="false"' in INDEX_HTML
+    assert "overdueOnly: false" in APP_SOURCE
+    assert "matchesOverdueFilter(item, now)" in APP_SOURCE
+    assert "filteredByCourse.filter((item) => matchesOverdueFilter(item, now))" in APP_SOURCE
+    assert 'els.overdueFilter.addEventListener("click"' in APP_SOURCE
+    assert "state.overdueOnly = false" in APP_SOURCE
+    assert "els.overdueFilter.disabled" in APP_SOURCE
 
 
 def test_opencode_config_keeps_mcp_and_program_guard():
