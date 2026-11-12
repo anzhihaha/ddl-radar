@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "skills": {
+    "docx": {
+      "source": "anthropics/skills",
+      "sourceType": "github",
+      "skillPath": "skills/docx/SKILL.md",
+      "computedHash": "566b0933d95f5a2f981050e781162e19cebacfdff5608ab23dbe556aaf7a59e5",
+      "installMode": "copy"
+    }
+  }
+}
