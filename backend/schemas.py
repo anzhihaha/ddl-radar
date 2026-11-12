@@ -35,3 +35,14 @@ class CourseSummary(BaseModel):
 
     name: str
     count: int
+
+
+class StatsOut(BaseModel):
+    """Aggregated deadline counts for the semester statistics page."""
+
+    total: int
+    overdue: int
+    critical: int
+    soon: int
+    safe: int
+    by_course: list[CourseSummary]

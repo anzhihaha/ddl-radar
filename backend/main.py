@@ -8,10 +8,11 @@ from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from .db import DEFAULT_DB_PATH, connect, init_db
-from .schemas import CourseSummary, DeadlineCreate, DeadlineOut
+from .schemas import CourseSummary, DeadlineCreate, DeadlineOut, StatsOut
 
 ROOT = Path(__file__).resolve().parent.parent
 FRONTEND_DIR = ROOT / "web"
@@ -77,6 +78,41 @@ def create_app(db_path: str | Path | None = None) -> FastAPI:
             CourseSummary(name=row["name"], count=row["count"])
             for row in rows
         ]
+
+    @app.get("/api/stats", response_model=StatsOut, tags=["stats"])
+    def semester_stats(connection: Connection) -> StatsOut:
+        now = int(time.time() * 1000)
+        day = 24 * 60 * 60 * 1000
+        rows = connection.execute(
+            "SELECT course, due FROM deadlines"
+        ).fetchall()
+        overdue = sum(1 for row in rows if row["due"] <= now)
+        critical = sum(1 for row in rows if now < row["due"] <= now + day)
+        soon = sum(1 for row in rows if now + day < row["due"] <= now + 3 * day)
+        safe = sum(1 for row in rows if row["due"] > now + 3 * day)
+        course_rows = connection.execute(
+            """
+            SELECT MIN(course) AS name, COUNT(*) AS count
+            FROM deadlines
+            GROUP BY course COLLATE NOCASE
+            ORDER BY count DESC, name COLLATE NOCASE ASC, name ASC
+            """
+        ).fetchall()
+        return StatsOut(
+            total=len(rows),
+            overdue=overdue,
+            critical=critical,
+            soon=soon,
+            safe=safe,
+            by_course=[
+                CourseSummary(name=row["name"], count=row["count"])
+                for row in course_rows
+            ],
+        )
+
+    @app.get("/stats", include_in_schema=False)
+    def stats_page() -> FileResponse:
+        return FileResponse(FRONTEND_DIR / "stats.html")
 
     @app.post(
         "/api/deadlines",
