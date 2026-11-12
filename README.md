@@ -3,7 +3,7 @@
 课程截止日期雷达，已从静态 localStorage 版本升级为 **FastAPI + SQLite** 前后端应用。
 原来的添加、删除（可撤销）、搜索、按时间排序、临期高亮和课程雷达都保留，数据改由后端持久化。
 v2 增加课程筛选、`add-feature` Skill、`code-reviewer` 子代理、MCP 外部读取和程序级危险命令护栏。
-v3（L5）增加学期统计页 `/stats`、`/api/stats` 和 iCalendar 导出 `/api/export.ics`。
+L5 增加学期统计页 `/stats`、`/api/stats` 和 iCalendar 导出 `/api/export.ics`；L7 增加 Context7 MCP 和官方 docx Skill。
 
 ## 快速开始
 
@@ -59,6 +59,15 @@ opencode mcp list   # 应显示 ✓ fetch connected
 以及 `.env` 编辑会得到 `deny`。实际触发记录显示 shell 调用在进入执行前返回
 `permission.rejected`，测试目录与文件保持不变。
 
+## L7 生态评测
+
+从 L7 推荐中安装了两项：
+
+- **Context7**：远程 MCP，配置在 `mcp.servers.context7`，用于查询库的最新文档；实际查询过 FastAPI lifespan。
+- **docx Skill**：来自 `anthropics/skills`，安装在 `.agents/skills/docx`，版本记录在 `skills-lock.json`；实际读取过 L3 提交材料。
+
+相同读取任务下，CLI `step_finish` 统计的常驻上下文约为：基线 7,186 → 加 Context7 7,187（Code Mode 按需加载，约 +1）→ 再加 docx Skill 7,404（+218）。详细评测见 `docs/L7-EVALUATION.md`。
+
 ## 测试
 
 ```powershell
@@ -100,10 +109,15 @@ ddl-radar/
 ├─ .opencode/
 │  ├─ skills/add-feature/SKILL.md   新增功能流程 Skill
 │  └─ agents/code-reviewer.md       只读代码审查子代理
+├─ .agents/skills/docx/             L7 安装的官方 docx Skill
+├─ skills-lock.json                 Skill 版本锁
+├─ scripts/pr-check.ps1             本地 PR 检查
+├─ .github/workflows/ci.yml         平台流水线定义
+├─ docs/                             课程总结、评测与项目简介
 ├─ AGENTS.md        项目记忆文件
 ├─ RULES.md         项目规则文件（OpenCode instructions）
 ├─ PLAN.md          先计划后执行的升级计划
-├─ opencode.json    指令、MCP fetch 与权限护栏配置
+├─ opencode.json    指令、MCP fetch / context7 与权限护栏配置
 ├─ requirements.txt
 ├─ requirements-mcp.txt
 └─ pytest.ini
