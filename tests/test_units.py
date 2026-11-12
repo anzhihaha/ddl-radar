@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from backend.main import escape_ical_text, format_ical_utc
+from backend.main import escape_ical_text, fold_ical_line, format_ical_utc
 from backend.schemas import DeadlineCreate
 
 
@@ -19,6 +19,12 @@ def test_escape_ical_text_handles_newlines():
 
 def test_format_ical_utc_is_utc():
     assert format_ical_utc(1_800_000_000_000) == "20270115T080000Z"
+
+
+def test_fold_ical_line_handles_long_utf8_values():
+    folded = fold_ical_line("SUMMARY:" + "长" * 60)
+    assert "\r\n " in folded
+    assert all(len(line.encode("utf-8")) <= 76 for line in folded.split("\r\n"))
 
 
 def test_deadline_create_normalizes_whitespace():

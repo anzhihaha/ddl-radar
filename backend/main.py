@@ -57,6 +57,24 @@ def format_ical_utc(timestamp_ms: int) -> str:
     )
 
 
+def fold_ical_line(line: str, limit: int = 75) -> str:
+    """Fold a long iCalendar content line without splitting UTF-8 characters."""
+    if len(line.encode("utf-8")) <= limit:
+        return line
+    chunks = []
+    current = ""
+    for char in line:
+        candidate = current + char
+        if current and len(candidate.encode("utf-8")) > limit:
+            chunks.append(current)
+            current = char
+        else:
+            current = candidate
+    if current:
+        chunks.append(current)
+    return "\r\n ".join(chunks)
+
+
 def create_app(db_path: str | Path | None = None) -> FastAPI:
     app = FastAPI(
         title="DDL Radar API",
@@ -122,7 +140,7 @@ def create_app(db_path: str | Path | None = None) -> FastAPI:
                 ]
             )
         lines.append("END:VCALENDAR")
-        calendar = "\r\n".join(lines) + "\r\n"
+        calendar = "\r\n".join(fold_ical_line(line) for line in lines) + "\r\n"
         return Response(
             content=calendar,
             media_type="text/calendar; charset=utf-8",
