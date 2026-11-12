@@ -72,12 +72,12 @@ opencode mcp list   # 应显示 ✓ fetch connected
 
 ```powershell
 python -m pytest -q
-python -m pytest -q tests_e2e
+python -m pytest -q tests/e2e
 npm install
-node tests_e2e/overdue.spec.js
+node tests/e2e/overdue.e2e.spec.js
 ```
 
-当前 **42 项测试全部通过**，并额外提供 HTTP 端到端与浏览器端到端流程测试，覆盖：
+当前 **43 项测试全部通过**，并额外提供 HTTP 端到端与浏览器端到端流程测试，覆盖：
 
 - 健康检查、创建、列表、截止时间排序；
 - 课程列表 `/api/courses` 的大小写/空白合并、数量与排序；
@@ -85,7 +85,7 @@ node tests_e2e/overdue.spec.js
 - iCalendar 导出 `/api/export.ics` 的事件、转义和空数据状态；
 - 统计页 `/stats` 的静态服务；
 - 课程与统计共享同一份课程聚合结果；
-- `tests_e2e/test_user_flow.py`：创建 → 列表 → 课程 → 统计 → ICS → 页面 → 删除；
+- `tests/e2e/test_user_flow.py`：创建 → 列表 → 课程 → 统计 → ICS → 页面 → 删除；
 - 删除成功和 404；
 - 空白标题、空白课程、非法时间、未知字段等 422 场景；
 - XSS 标题原样存储；
@@ -106,15 +106,16 @@ ddl-radar/
 ├─ web/
 │  ├─ index.html
 │  ├─ stats.html    学期统计页
+│  ├─ stats.js      统计页脚本
 │  ├─ styles.css
 │  └─ app.js        前端状态、雷达、API 客户端
 ├─ tests/
 │  ├─ test_api.py   API 行为与校验测试
 │  ├─ test_units.py 纯函数与 Pydantic 单元测试
-│  └─ test_rules.py 规则与配置合规检查
-├─ tests_e2e/
-│  ├─ test_user_flow.py  独立启动服务的 HTTP 端到端流程
-│  └─ overdue.spec.js    Playwright Core + Edge 浏览器端到端流程
+│  ├─ test_rules.py 规则与配置合规检查
+│  └─ e2e/
+│     ├─ test_user_flow.py     独立启动服务的 HTTP 端到端流程
+│     └─ overdue.e2e.spec.js   Playwright Core + Edge 浏览器端到端流程
 ├─ .opencode/
 │  ├─ skills/add-feature/SKILL.md   新增功能流程 Skill
 │  └─ agents/code-reviewer.md       只读代码审查子代理

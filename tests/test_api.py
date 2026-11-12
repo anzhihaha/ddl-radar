@@ -280,7 +280,8 @@ def test_stats_page_is_served(client):
     response = client.get("/stats")
     assert response.status_code == 200
     assert "学期统计" in response.text
-    assert "/api/stats" in response.text
+    assert "stats.js" in response.text
+    assert "/api/stats" in client.get("/stats.js").text
 
 
 def test_courses_and_stats_share_course_counts(client):

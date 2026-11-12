@@ -7,11 +7,11 @@ timeout = 300
 [[command]]
 name = "e2e user flow"
 kind = "test"
-run = "python -m pytest -q tests_e2e"
+run = "python -m pytest -q tests/e2e"
 timeout = 300
 
 [[command]]
 name = "browser e2e"
 kind = "test"
-run = "node tests_e2e/overdue.spec.js"
+run = "node tests/e2e/overdue.e2e.spec.js"
 timeout = 300

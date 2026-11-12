@@ -10,7 +10,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def free_port() -> int:
@@ -108,7 +108,8 @@ def test_complete_user_flow_from_http_to_pages(live_server):
     stats_page = httpx.get(f"{live_server}/stats", timeout=5)
     assert stats_page.status_code == 200
     assert "学期统计" in stats_page.text
-    assert "/api/stats" in stats_page.text
+    assert "stats.js" in stats_page.text
+    assert "/api/stats" in httpx.get(f"{live_server}/stats.js", timeout=5).text
 
     home = httpx.get(f"{live_server}/", timeout=5)
     assert home.status_code == 200

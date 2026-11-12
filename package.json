@@ -2,7 +2,7 @@
   "name": "ddl-radar-e2e",
   "private": true,
   "scripts": {
-    "test:e2e": "node tests_e2e/overdue.spec.js"
+    "test:e2e": "node tests/e2e/overdue.e2e.spec.js"
   },
   "devDependencies": {
     "playwright-core": "1.65.0"

@@ -8,7 +8,7 @@ const os = require("os");
 const path = require("path");
 const { chromium } = require("playwright-core");
 
-const ROOT = path.resolve(__dirname, "..");
+const ROOT = path.resolve(__dirname, "../..");
 const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
 const DB = path.join(os.tmpdir(), `ddl-radar-e2e-${Date.now()}.db`);
 
