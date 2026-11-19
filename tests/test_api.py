@@ -5,7 +5,8 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.main import create_app
+from backend.main import create_app, format_ical_utc
+from backend.schemas import MAX_ICAL_TIMESTAMP_MS
 
 
 @pytest.fixture()
@@ -234,13 +235,20 @@ def test_export_ics_accepts_last_supported_due(client):
     """The inclusive upper boundary must still produce a valid event."""
     created = client.post(
         "/api/deadlines",
-        json=make_payload(title="最大时间戳", due=253_402_300_799_000),
+        json=make_payload(title="最大时间戳", due=MAX_ICAL_TIMESTAMP_MS),
     )
     assert created.status_code == 201
 
     export = client.get("/api/export.ics")
     assert export.status_code == 200
     assert "DTSTART:99991231T235959Z" in export.text
+
+
+def test_format_ical_utc_rejects_out_of_range_timestamp():
+    """The formatter itself guards legacy/directly inserted out-of-range values."""
+    assert format_ical_utc(MAX_ICAL_TIMESTAMP_MS) == "99991231T235959Z"
+    with pytest.raises(ValueError):
+        format_ical_utc(MAX_ICAL_TIMESTAMP_MS + 1)
 
 
 def test_stats_empty_state(client):

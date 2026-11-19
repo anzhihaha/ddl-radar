@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import sqlite3
 import time
 import uuid
@@ -13,10 +14,17 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from .db import DEFAULT_DB_PATH, connect, init_db, list_course_counts
-from .schemas import CourseSummary, DeadlineCreate, DeadlineOut, StatsOut
+from .schemas import (
+    MAX_ICAL_TIMESTAMP_MS,
+    CourseSummary,
+    DeadlineCreate,
+    DeadlineOut,
+    StatsOut,
+)
 
 ROOT = Path(__file__).resolve().parent.parent
 FRONTEND_DIR = ROOT / "web"
+logger = logging.getLogger(__name__)
 
 
 def get_connection(request: Request) -> Iterator[sqlite3.Connection]:
@@ -52,6 +60,8 @@ def escape_ical_text(value: str) -> str:
 
 def format_ical_utc(timestamp_ms: int) -> str:
     """Format milliseconds since the Unix epoch without OS localtime limits."""
+    if not 0 <= timestamp_ms <= MAX_ICAL_TIMESTAMP_MS:
+        raise ValueError("timestamp is outside the iCalendar date range")
     epoch = datetime(1970, 1, 1, tzinfo=timezone.utc)
     return (
         (epoch + timedelta(milliseconds=timestamp_ms))
@@ -130,12 +140,21 @@ def create_app(db_path: str | Path | None = None) -> FastAPI:
             "X-WR-CALNAME:DDL Radar",
         ]
         for row in rows:
+            try:
+                dtstart = format_ical_utc(row["due"])
+            except (ValueError, OverflowError):
+                logger.warning(
+                    "Skipping deadline %s with out-of-range due %s",
+                    row["id"],
+                    row["due"],
+                )
+                continue
             lines.extend(
                 [
                     "BEGIN:VEVENT",
                     f"UID:{row['id']}@ddl-radar",
                     f"DTSTAMP:{stamp}",
-                    f"DTSTART:{format_ical_utc(row['due'])}",
+                    f"DTSTART:{dtstart}",
                     f"SUMMARY:{escape_ical_text(row['title'])}",
                     f"DESCRIPTION:课程：{escape_ical_text(row['course'])}",
                     "END:VEVENT",
