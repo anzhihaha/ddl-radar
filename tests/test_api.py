@@ -216,6 +216,33 @@ def test_export_ics_orders_events_by_due(client):
     assert text.count("BEGIN:VEVENT") == 2
 
 
+def test_export_ics_rejects_due_beyond_ical_range(client):
+    """An out-of-range due must fail validation before iCalendar formatting."""
+    extreme_due = 10**18
+    created = client.post(
+        "/api/deadlines",
+        json=make_payload(title="极端时间戳", due=extreme_due),
+    )
+    assert created.status_code == 422
+
+    export = client.get("/api/export.ics")
+    assert export.status_code == 200
+    assert "BEGIN:VEVENT" not in export.text
+
+
+def test_export_ics_accepts_last_supported_due(client):
+    """The inclusive upper boundary must still produce a valid event."""
+    created = client.post(
+        "/api/deadlines",
+        json=make_payload(title="最大时间戳", due=253_402_300_799_000),
+    )
+    assert created.status_code == 201
+
+    export = client.get("/api/export.ics")
+    assert export.status_code == 200
+    assert "DTSTART:99991231T235959Z" in export.text
+
+
 def test_stats_empty_state(client):
     response = client.get("/api/stats")
     assert response.status_code == 200
