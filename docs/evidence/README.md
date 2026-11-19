@@ -12,4 +12,5 @@
 | `l3-code-review-head-final.md` | code-reviewer 子代理对 dd55e0d 的审查结论（含必须修改/建议/做得好） |
 | `l3-review-response-20261119.md` | 对上述审查的采纳/未采纳处理 |
 | `l5-kit-reinstall.txt` | 按修正后的 kit README 在干净项目重新安装后的 27 passed |
+| `l5-kit-install-trigger.jsonl` | 干净项目 `ddl-kit-test` 中首条工具调用为 `skill:add-feature` 的原始事件 |
 | `l7-context7-call.jsonl` | 2026-11-19 通过 Context7 查询 FastAPI lifespan 的原始事件 |
