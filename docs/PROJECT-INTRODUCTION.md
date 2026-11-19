@@ -39,10 +39,10 @@ python -m pytest -q
 
 ```text
 backend/       FastAPI 路由、SQLite schema、Pydantic 模型
-web/           页面、样式、雷达和 API 客户端、统计页
-tests/         API 行为、规则与配置守卫测试
+web/           页面、样式、API 客户端、筛选与雷达、统计页
+tests/         API、规则、HTTP E2E 与浏览器 E2E
 .opencode/     add-feature Skill、code-reviewer 子代理
-opencode.json  指令、MCP、权限规则
+opencode.json  指令、permission/permissions、MCP fetch 与 context7
 scripts/       本地 PR 检查
 .github/       PR 测试流水线
 ```

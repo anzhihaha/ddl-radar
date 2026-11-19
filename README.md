@@ -43,7 +43,7 @@ python -m uvicorn backend.main:app --reload --port 8000
 ## MCP 与程序级护栏
 
 L4 使用 Python 包 `mcp-server-fetch` 作为本地 MCP Server，配置在
-`opencode.json` 的 `mcp.servers.fetch`：
+`opencode.json` 的 `mcp.fetch`：
 
 ```powershell
 python -m pip install -r requirements-mcp.txt
@@ -63,8 +63,8 @@ opencode mcp list   # 应显示 ✓ fetch connected
 
 从 L7 推荐中安装了两项：
 
-- **Context7**：远程 MCP，配置在 `mcp.servers.context7`，用于查询库的最新文档；实际查询过 FastAPI lifespan。
-- **docx Skill**：来自 `anthropics/skills`，安装在 `.agents/skills/docx`，版本记录在 `skills-lock.json`；实际读取过 L3 提交材料。
+- **Context7**：远程 MCP，配置在 `mcp.context7`，用于查询库的最新文档；实际查询过 FastAPI lifespan。
+- **docx Skill**：来自 `anthropics/skills`，评测时安装在 `.agents/skills/docx`，版本记录在 `skills-lock.json`；实际读取过 L3 提交材料。为避免把整套 OOXML Schema 放进应用源码，评测后归档到 `C:\Users\16999\ddl-tools\docx-skill`。
 
 相同读取任务下，CLI `step_finish` 统计的常驻上下文约为：基线 7,186 → 加 Context7 7,187（Code Mode 按需加载，约 +1）→ 再加 docx Skill 7,404（+218）。详细评测见 `docs/L7-EVALUATION.md`。
 
@@ -77,7 +77,7 @@ npm install
 node tests/e2e/overdue.e2e.spec.js
 ```
 
-当前 **43 项测试全部通过**，并额外提供 HTTP 端到端与浏览器端到端流程测试，覆盖：
+当前 **45 项测试全部通过**，并额外提供 HTTP 端到端与浏览器端到端流程测试，覆盖：
 
 - 健康检查、创建、列表、截止时间排序；
 - 课程列表 `/api/courses` 的大小写/空白合并、数量与排序；
@@ -107,15 +107,17 @@ ddl-radar/
 │  ├─ index.html
 │  ├─ stats.html    学期统计页
 │  ├─ stats.js      统计页脚本
+│  ├─ api.js        JSON API 客户端
+│  ├─ filters.js    搜索、课程与逾期筛选
 │  ├─ styles.css
-│  └─ app.js        前端状态、雷达、API 客户端
+│  └─ app.js        前端状态、雷达与事件绑定
 ├─ tests/
 │  ├─ test_api.py   API 行为与校验测试
 │  ├─ test_units.py 纯函数与 Pydantic 单元测试
 │  ├─ test_rules.py 规则与配置合规检查
 │  └─ e2e/
 │     ├─ test_user_flow.py     独立启动服务的 HTTP 端到端流程
-│     └─ overdue.e2e.spec.js   Playwright Core + Edge 浏览器端到端流程
+│     └─ overdue.e2e.spec.js   Playwright Core + Edge 流程与 XSS 检查
 ├─ .opencode/
 │  ├─ skills/add-feature/SKILL.md   新增功能流程 Skill
 │  └─ agents/code-reviewer.md       只读代码审查子代理

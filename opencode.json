@@ -1,6 +1,17 @@
 {
   "$schema": "https://opencode.ai/config.json",
   "instructions": ["RULES.md"],
+  "permission": {
+    "edit": "ask",
+    "bash": {
+      "*": "ask",
+      "git status*": "allow",
+      "git diff*": "allow",
+      "git log*": "allow",
+      "python -m pytest*": "allow",
+      "node tests/e2e/*": "allow"
+    }
+  },
   "permissions": [
     {
       "action": "shell",
@@ -29,27 +40,21 @@
     }
   ],
   "mcp": {
-    "servers": {
-      "fetch": {
-        "type": "local",
-        "command": [
-          "python",
-          "-m",
-          "mcp_server_fetch",
-          "--allow-private-ips",
-          "--ignore-robots-txt",
-          "--no-readability-js"
-        ],
-        "timeout": {
-          "startup": 30000,
-          "catalog": 30000,
-          "execution": 30000
-        }
-      },
-      "context7": {
-        "type": "remote",
-        "url": "https://mcp.context7.com/mcp"
-      }
+    "fetch": {
+      "type": "local",
+      "command": [
+        "python",
+        "-m",
+        "mcp_server_fetch",
+        "--allow-private-ips",
+        "--ignore-robots-txt",
+        "--no-readability-js"
+      ],
+      "timeout": 30000
+    },
+    "context7": {
+      "type": "remote",
+      "url": "https://mcp.context7.com/mcp"
     }
   }
 }

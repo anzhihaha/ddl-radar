@@ -76,6 +76,26 @@ async function main() {
     await page.click("#addButton");
     await page.waitForFunction(() => document.querySelectorAll(".deadline-card").length === 2);
 
+    const unsafeTitle = '<b>XSS 安全测试</b><script>window.__xss = 1</script>';
+    await page.fill("#taskTitle", unsafeTitle);
+    await page.fill("#taskCourse", "E2E课程");
+    await page.fill("#dueAt", "2031-01-01T12:00");
+    await page.click("#addButton");
+    await page.waitForFunction(() => document.querySelectorAll(".deadline-card").length === 3);
+
+    const unsafeCardTitle = page.locator(".deadline-card .card-title", {
+      hasText: "XSS 安全测试",
+    });
+    if ((await unsafeCardTitle.textContent()) !== unsafeTitle) {
+      throw new Error("XSS title was not rendered as literal text");
+    }
+    if ((await unsafeCardTitle.locator("b").count()) !== 0) {
+      throw new Error("XSS title was parsed as HTML");
+    }
+    if ((await page.evaluate(() => window.__xss)) !== undefined) {
+      throw new Error("XSS title executed script");
+    }
+
     await page.click("#overdueFilter");
     await page.waitForFunction(() => document.querySelectorAll(".deadline-card").length === 1);
     const visibleTitle = await page.locator(".deadline-card .card-title").textContent();
@@ -85,8 +105,8 @@ async function main() {
     if ((await page.locator("#overdueFilter").getAttribute("aria-pressed")) !== "true") {
       throw new Error("overdue filter aria-pressed was not true");
     }
-    if (!(await page.locator("#listCount").textContent()).includes("1 / 2")) {
-      throw new Error("overdue filter count did not show 1 / 2");
+    if (!(await page.locator("#listCount").textContent()).includes("1 / 3")) {
+      throw new Error("overdue filter count did not show 1 / 3");
     }
 
     await page.selectOption("#courseFilter", "E2E课程");
@@ -96,10 +116,10 @@ async function main() {
       throw new Error("combined overdue + course + search should show the empty state");
     }
     await page.click("#searchEmptyClear");
-    await page.waitForFunction(() => document.querySelectorAll(".deadline-card").length === 2);
+    await page.waitForFunction(() => document.querySelectorAll(".deadline-card").length === 3);
 
     await page.goto(`${base}/stats`, { waitUntil: "networkidle" });
-    await page.waitForFunction(() => document.querySelector("#statTotal")?.textContent === "2");
+    await page.waitForFunction(() => document.querySelector("#statTotal")?.textContent === "3");
     if ((await page.locator("#statOverdue").textContent()) !== "1") {
       throw new Error("stats page did not report one overdue task");
     }
@@ -110,7 +130,7 @@ async function main() {
       document.querySelector("#toast")?.classList.contains("is-visible")
     );
     await page.click("#undoButton");
-    await page.waitForFunction(() => document.querySelectorAll(".deadline-card").length === 2);
+    await page.waitForFunction(() => document.querySelectorAll(".deadline-card").length === 3);
 
     console.log("E2E browser flow passed");
   } finally {

@@ -94,7 +94,24 @@ def test_opencode_config_keeps_mcp_and_program_guard():
         for rule in permissions
     )
 
-    fetch = OPENCODE_CONFIG["mcp"]["servers"]["fetch"]
+    fetch = OPENCODE_CONFIG["mcp"]["fetch"]
     assert fetch["type"] == "local"
     assert "mcp_server_fetch" in fetch["command"]
     assert "--allow-private-ips" in fetch["command"]
+
+
+def test_opencode_uses_course_permission_ask_defaults():
+    """L1/L4: editing and shell commands ask by default before running."""
+    permission = OPENCODE_CONFIG["permission"]
+    assert permission["edit"] == "ask"
+    assert permission["bash"]["*"] == "ask"
+    assert permission["bash"]["git status*"] == "allow"
+
+
+def test_context7_is_configured_as_a_direct_mcp_server():
+    """L7: MCP servers live directly under the mcp key, not mcp.servers."""
+    context7 = OPENCODE_CONFIG["mcp"]["context7"]
+    assert context7["type"] == "remote"
+    assert context7["url"] == "https://mcp.context7.com/mcp"
+    assert "servers" not in OPENCODE_CONFIG["mcp"]
+
