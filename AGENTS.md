@@ -7,7 +7,7 @@
 - Tests: pytest + FastAPI TestClient.
 - Storage: SQLite database at `data/ddl_radar.db` (created at runtime, git-ignored).
 - MCP: `mcp-server-fetch` configured under `mcp.fetch`, and Context7 under `mcp.context7` in `opencode.json`.
-- Guardrails: OpenCode `permission` asks before edits and shell commands; `permissions` additionally deny `Remove-Item *`, `rm -rf *`, `rm -fr *`, and `.env` edits.
+- Guardrails: OpenCode `permissions` asks before edits and shell commands; deny rules block `Remove-Item *`, `rm -rf *`, `rm -fr *`, and `.env` edits.
 - No task data is stored in `localStorage` after the v1 backend migration.
 
 ## Architecture
@@ -78,7 +78,7 @@ git log --oneline
 5. **Data ownership:** Deadlines are created/read/deleted through `/api/deadlines` and persisted in SQLite. The frontend must not use `localStorage` as the task store.
 6. **Commits:** Use conventional prefixes (`feat:`, `fix:`, `test:`, `docs:`, `chore:`) and keep each commit focused.
 7. **MCP:** Use the configured `fetch` server for external web reads and `context7` for current library docs; do not replace a required MCP call with `curl` or `webfetch`.
-8. **Program guard:** The `permission` ask defaults and the destructive-command deny rules in `opencode.json` are mandatory. Do not bypass them by renaming or obfuscating commands; test guard behavior only against disposable paths.
+8. **Program guard:** The `permissions` ask rules and the destructive-command deny rules in `opencode.json` are mandatory. Do not bypass them by renaming or obfuscating commands; test guard behavior only against disposable paths.
 
 ## Definition of done for backend work
 

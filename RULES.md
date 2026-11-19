@@ -51,9 +51,10 @@ browser would create divergent data and make refresh behavior ambiguous.
 
 ## R4 — Program-enforced destructive-operation guard
 
-**Rule:** `opencode.json` must keep the `permissions` deny rules for
-`Remove-Item *`, `rm -rf *`, `rm -fr *`, and `.env` edits. These rules must be
-enforced by OpenCode's permission engine, not only written in project memory.
+**Rule:** `opencode.json` must keep the `permissions` ask rules for edits and
+shell commands, plus the deny rules for `Remove-Item *`, `rm -rf *`, `rm -fr *`,
+and `.env` edits. These rules must be enforced by OpenCode's permission engine,
+not only written in project memory.
 
 **Why:** `AGENTS.md` and `RULES.md` are model-facing guidance. A deny rule is
 evaluated by the tool runner before the shell starts, so it protects against

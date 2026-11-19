@@ -1,18 +1,42 @@
 {
   "$schema": "https://opencode.ai/config.json",
   "instructions": ["RULES.md"],
-  "permission": {
-    "edit": "ask",
-    "bash": {
-      "*": "ask",
-      "git status*": "allow",
-      "git diff*": "allow",
-      "git log*": "allow",
-      "python -m pytest*": "allow",
-      "node tests/e2e/*": "allow"
-    }
-  },
   "permissions": [
+    {
+      "action": "edit",
+      "resource": "*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "git status*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "git diff*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "git log*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "python -m pytest*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "node tests/e2e/*",
+      "effect": "allow"
+    },
     {
       "action": "shell",
       "resource": "Remove-Item *",

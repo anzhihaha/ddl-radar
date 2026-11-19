@@ -76,7 +76,7 @@ async function main() {
     await page.click("#addButton");
     await page.waitForFunction(() => document.querySelectorAll(".deadline-card").length === 2);
 
-    const unsafeTitle = '<b>XSS 安全测试</b><script>window.__xss = 1</script>';
+    const unsafeTitle = '<b>XSS 安全测试</b><img src=x onerror="window.__xss = 1">';
     await page.fill("#taskTitle", unsafeTitle);
     await page.fill("#taskCourse", "E2E课程");
     await page.fill("#dueAt", "2031-01-01T12:00");
@@ -89,7 +89,7 @@ async function main() {
     if ((await unsafeCardTitle.textContent()) !== unsafeTitle) {
       throw new Error("XSS title was not rendered as literal text");
     }
-    if ((await unsafeCardTitle.locator("b").count()) !== 0) {
+    if ((await unsafeCardTitle.locator("b, img").count()) !== 0) {
       throw new Error("XSS title was parsed as HTML");
     }
     if ((await page.evaluate(() => window.__xss)) !== undefined) {
