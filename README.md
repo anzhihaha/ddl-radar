@@ -79,7 +79,7 @@ npm install
 node tests/e2e/overdue.e2e.spec.js
 ```
 
-当前 **45 项测试全部通过**，并额外提供 HTTP 端到端与浏览器端到端流程测试，覆盖：
+当前 **49 项测试全部通过**，并额外提供 HTTP 端到端与浏览器端到端流程测试，覆盖：
 
 - 健康检查、创建、列表、截止时间排序；
 - 课程列表 `/api/courses` 的大小写/空白合并、数量与排序；
@@ -111,8 +111,11 @@ ddl-radar/
 │  ├─ stats.js      统计页脚本
 │  ├─ api.js        JSON API 客户端
 │  ├─ filters.js    搜索、课程与逾期筛选
+│  ├─ radar.js      课程雷达渲染与几何计算
+│  ├─ cards.js      DDL 卡片渲染与状态样式
+│  ├─ events.js     表单、筛选、删除与键盘事件接线
 │  ├─ styles.css
-│  └─ app.js        前端状态、雷达与事件绑定
+│  └─ app.js        前端状态、总调度与时间更新
 ├─ tests/
 │  ├─ test_api.py   API 行为与校验测试
 │  ├─ test_units.py 纯函数与 Pydantic 单元测试

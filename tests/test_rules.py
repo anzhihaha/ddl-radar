@@ -5,22 +5,28 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 APP_SOURCE = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+RADAR_SOURCE = (ROOT / "web" / "radar.js").read_text(encoding="utf-8")
+CARDS_SOURCE = (ROOT / "web" / "cards.js").read_text(encoding="utf-8")
+EVENTS_SOURCE = (ROOT / "web" / "events.js").read_text(encoding="utf-8")
 API_SOURCE = (ROOT / "web" / "api.js").read_text(encoding="utf-8")
+FRONTEND_SOURCE = "\n".join(
+    [APP_SOURCE, RADAR_SOURCE, CARDS_SOURCE, EVENTS_SOURCE, API_SOURCE]
+)
 INDEX_HTML = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
 OPENCODE_CONFIG = json.loads((ROOT / "opencode.json").read_text(encoding="utf-8"))
 
 
 def test_frontend_does_not_use_local_storage_for_task_data():
     """R3: the backend SQLite database is the only task store."""
-    assert "localStorage" not in APP_SOURCE
-    assert "sessionStorage" not in APP_SOURCE
+    assert "localStorage" not in FRONTEND_SOURCE
+    assert "sessionStorage" not in FRONTEND_SOURCE
 
 
 def test_user_controlled_text_is_not_written_with_innerhtml():
     """R1: user strings must use textContent, never innerHTML."""
     innerhtml_lines = [
         line.strip()
-        for line in APP_SOURCE.splitlines()
+        for line in FRONTEND_SOURCE.splitlines()
         if "innerHTML" in line
     ]
 
@@ -32,13 +38,13 @@ def test_user_controlled_text_is_not_written_with_innerhtml():
             for marker in (
                 "CLOCK_ICON",
                 "TRASH_ICON",
-                "els.radarChart.innerHTML",
+                "ctx.els.radarChart.innerHTML",
             )
         ), f"Unexpected innerHTML use: {line}"
 
-    assert "title.textContent = item.title" in APP_SOURCE
-    assert "courseName.textContent = courseMeta.name" in APP_SOURCE
-    assert "name.textContent = group.name" in APP_SOURCE
+    assert "title.textContent = item.title" in CARDS_SOURCE
+    assert "courseName.textContent = courseMeta.name" in CARDS_SOURCE
+    assert "name.textContent = group.name" in RADAR_SOURCE
 
 
 def test_frontend_loads_and_deletes_through_api():
@@ -62,7 +68,7 @@ def test_course_filter_is_combined_with_search_in_the_visible_items_pipeline():
     assert "const filteredByCourse = state.courseFilter" in APP_SOURCE
     assert "sortedItems.filter((item) => matchesCourseFilter(item))" in APP_SOURCE
     assert "filteredByOverdue.filter((item) => matchesSearch(item, tokens))" in APP_SOURCE
-    assert 'els.courseFilter.addEventListener("change"' in APP_SOURCE
+    assert 'ctx.els.courseFilter.addEventListener("change"' in EVENTS_SOURCE
     assert "function clearAllFilters(" in APP_SOURCE
 
 
@@ -73,7 +79,7 @@ def test_overdue_filter_is_wired_into_the_visible_items_pipeline():
     assert "overdueOnly: false" in APP_SOURCE
     assert "matchesOverdueFilter(item, now)" in APP_SOURCE
     assert "filteredByCourse.filter((item) => matchesOverdueFilter(item, now))" in APP_SOURCE
-    assert 'els.overdueFilter.addEventListener("click"' in APP_SOURCE
+    assert 'ctx.els.overdueFilter.addEventListener("click"' in EVENTS_SOURCE
     assert "state.overdueOnly = false" in APP_SOURCE
     assert "els.overdueFilter.disabled" in APP_SOURCE
 

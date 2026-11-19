@@ -5,6 +5,7 @@
 - `tests/test_api.py`：FastAPI TestClient + 临时 SQLite，覆盖增删查、排序、422、404、课程聚合、统计分桶、iCalendar 导出。
 - `tests/test_units.py`：纯函数与 Pydantic 单元测试。
 - `tests/test_rules.py`：R1/R3/R4 的静态与配置检查，包括课程/逾期/搜索过滤链路。
+- `tests/test_modules.py`：用 Node VM 加载 `radar.js` / `cards.js` / `events.js`，检查模块导出、几何函数和 index/app 接线。
 - `tests/e2e/test_user_flow.py`：在随机端口启动真实 uvicorn 进程，通过 HTTP 走完“创建 → 列表 → 课程 → 统计 → ICS → 页面 → 删除”流程。
 - `tests/e2e/overdue.e2e.spec.js`：Playwright Core + 本机 Edge 的真实浏览器流程，验证新增、逾期筛选、组合筛选、统计页和删除撤销。
 

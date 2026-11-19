@@ -20,9 +20,12 @@ backend/
 web/
   index.html    application shell
   styles.css    visual system and responsive layout
-  app.js        UI state, radar rendering, and event wiring
+  app.js        UI state, orchestration, and time updates
   api.js        JSON API client
   filters.js    search, course, and overdue filter helpers
+  radar.js      radar rendering and geometry helpers
+  cards.js      deadline card rendering and status styling
+  events.js     form, filter, delete, and keyboard event wiring
   stats.html    semester statistics page
   stats.js      statistics page script
 tests/
