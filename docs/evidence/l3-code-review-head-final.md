@@ -1,0 +1,32 @@
+## 审查范围
+
+- 提交：`dd55e0d fix: align OpenCode config and homework checks with course`
+- 已按要求运�? `git show --stat HEAD` �?`git show --format=fuller --no-ext-diff HEAD -- opencode.json tests/test_rules.py tests/e2e/overdue.e2e.spec.js AGENTS.md README.md docs/HOMEWORK-COMPLIANCE.md`
+- �?���?pytest（因此�??5 passed”只能�?为待核验声明）；�?��改任何文件\n- 为核对�?�?事实，另外只读了 `opencode.json`、`tests/test_rules.py`、`tests/e2e/overdue.e2e.spec.js`、`AGENTS.md`、`README.md`、`docs/HOMEWORK-COMPLIANCE.md` �?`.gitignore`，并�?`opencode.json` �?`$schema` 抓取官方 schema 做键位核对\n
+结�?概�?：本提交不涉及后�?API、Pydantic 校验、`innerHTML` 渲染�?���?`localStorage`，这四项约定没有�?��坏；�??集中在�?�配�?��件与真实 schema/运�?时�?为是否一致�?�以及�?�新文档引用的证�?��否真的存在于仓库」�?�\n
+---
+
+## 必须�?��
+
+- **`opencode.json:4-14`、`tests/test_rules.py:103-108` �?ask 默�?值写在�?官方 schema 标�?�?`deprecated` �?`permission` �?��，且测试�?���?字�?串存�?��不验证生效�??*
+  `https://opencode.ai/config.json` �?`properties.permission` �?`"deprecated": true`，当前键�?`permissions`（`Permission.Ruleset`，有序�?则，effect �?�� `allow/deny/ask`）�?�本提交�?ask 默�?值放进废弃键、把 deny 规则留在 `permissions`，形成两套并行权限源，优先级�?��验证；�??`test_opencode_uses_course_permission_ask_defaults`（`tests/test_rules.py:103-108`）只�?JSON 文本，`AGENTS.md:10`、`RULES.md` R4 却据此�?称�?�程序级生效”�?�实测反证：�?��话中 `git status`（本应�? `opencode.json:8` �?`git status*` allow）返�?`permission.rejected: Permission denied: shell`，�??`git log` 通过—�?��?明�? allow 配置�?��预期生效（或�??加载）�?��?改为�?`permissions` �?��顺序表达 deny/ask，并实际跑一�?`opencode reload` + �?次受�?deny 触发来验证，测试改为�?���?��而非文本。\n
+- **`tests/test_rules.py:111-116` �?把�?�MCP 服务器必须直接挂�?`mcp` 下�?�不能有 `mcp.servers`」写成项�?��实，与官�?schema 相反，并且锁死了将来回�??的可能�??*
+  schema �?`mcp.servers` �?��前�?范写法，`mcp.<name>` 直挂形式�?���?`deprecated: true`；`test_context7_is_configured_as_a_direct_mcp_server` �?docstring（`tests/test_rules.py:112`）与 `assert "servers" not in OPENCODE_CONFIG["mcp"]` 把废弃写法变成硬约束。配套地 `opencode.json:53` �?`"timeout": 30000` �?��废弃的直挂形式下合法（`McpLocalConfig.timeout` 为整数），�??`mcp.servers` 下的 `LocalConfigEncoded.timeout` 必须�?`{startup,catalog,execution}` 对象、且 `additionalProperties: false`—�?�一旦按规范改回 `servers`，现�?timeout 会�?整份配置校验失败。�?去掉这条负向�?��（或保留 `mcp.servers` 写法），并在测试里断�? timeout 形状与所选写法匹配�?�\n
+- **`AGENTS.md:9-10`、`AGENTS.md:81` �?把废弃键位写进�?�可�?查约定�?��??*
+  `MCP: ... under mcp.fetch` / `Guardrails: OpenCode permission asks ...` / �?8 条�?�`permission` ask 默�?值是强制的�?�，与上�?条同源：约定�?��指向�?schema 已废弃的字�?。约定一旦�? `tests/test_rules.py` 固化，后�?���?OpenCode 会同时�?致配�?��测试�?起失效�?��?与配�?��改同步更新措辞�?�\n
+- **`README.md:67` �?引用了仓库中不存在的文件与路径�??*
+  「安装在 `.agents/skills/docx`，版�??录在 `skills-lock.json`」：仓库内既�?`skills-lock.json`（全�?glob 无结果），也�?`.agents/` �?��；上�?提交 `98c3138` 已移�?vendored skill。这�?行本�?���?��提交改写的�?，属于新引入的不实描述，请改为�?�已归档到仓库�?」或恢�?对应文件。\n
+- **`docs/HOMEWORK-COMPLIANCE.md:4`、`:23`、`:31-32`、`:39`、`:41`、`:57-58`、`:66-67`、`:70` �?整份对照表的核心证据都指向�? git 忽略�?`artifacts/`�?*
+  `.gitignore:21` 忽略 `artifacts/`，仓库中�?��不存在�?�?��，但文档�?`artifacts/git-log.txt`、`l4-mcp-call.jsonl`、`l4-guard-result.md`、`pr-check-*.txt`、`l7-context7-call.jsonl` 等当作可核验证据，且 `:4` 的�??5 passed / 1 passed / E2E passed」无法从提交内�?复现。�?把关�?���?��精简�?��放进 `docs/evidence/`，或在文档顶部明�?��注�?�artifacts/ 为本地证�?���?��库，无法随仓库�?核�?��?�\n
+---
+
+## 建�?
+
+- **`tests/e2e/overdue.e2e.spec.js:79`、`:95` �?XSS 载荷选错了攻击面�?* `<script>` �?`innerHTML` 插入�?��就不会执行，�?�?`window.__xss` �?��对�?�是否用�?innerHTML”没有区分力（真正起作用的只�?`:92` �?`<b>` 计数）�?�建�?���?`<img src=x onerror="window.__xss=1">` 之类会执行的事件属�?�载荷，�?`:95` 变得有效。\n- **`tests/e2e/overdue.e2e.spec.js:89` �?精确相等比较偏脆�?* `textContent()` 与原始输入完全相等依赖前�?��做任何空白归�?化；建�?�?`trim()` 或断�?“包�?��无子元素”，避免无关的格式化改动把测试打�??�\n- **`tests/e2e/overdue.e2e.spec.js:127-133` �?XSS �?��首�?渲染后验证�??* 页面 reload 后（`:127`）没有再次断�?该标题以字面量渲染，也完全没覆盖 `course` 字�?（R1 同时约束标�?与�?程名）�?�建�?reload 后�?查一次，并把 XSS 串放�?`#taskCourse` 再断�?�?次�?�\n- **`tests/test_rules.py:81-116` �?缺少 schema 级校验与失败�?���?* 现在的测试只核�?字�?文本，无法发现�?�写的是废弃�??��?�timeout 类型不�?”这类问题（�?��交恰好就踩到了）。建�?�� opencode schema 固化�?`tests/fixtures/` 并用 `jsonschema` 校验 `opencode.json`，同时补�?条�?�危险命令必须命�?deny”的�?��测试。\n- **`opencode.json:42-58` �?MCP 结构性建�???* 如果课程材料不强制直挂写法，建�?保留 `mcp.servers`（�?范写法�?�`timeout` 用�?象）；若必须保留直挂，�?�?`README.md:46` 注明“直挂形式已�?schema 标�? deprecated，升级时留意”�?�\n- **`opencode.json:53` �?�?��变化�??明�??* 旧配�?�� `startup/catalog/execution` �?30s，新配置�??�单次�?�?30s”；`mcp_server_fetch` 抓慢页面时更容易超时。建�?���?60s 或在 README 说明。\n- **`docs/HOMEWORK-COMPLIANCE.md:48-50`、`:76` �?绝�?�?��不可复核�?* `C:\Users\16999\ddl-dev-kit`、`ddl-kit-test`、`ddl-tools\docx-skill` �?���?��存在；建�?��注为�?���?��，或把可提交的部分（安�? README、命令输出）复制�?`docs/`。\n- **工作区与 HEAD 不一致（提交后遗留改�?���?* `git diff --stat` 显示 `README.md`、`docs/HOMEWORK-COMPLIANCE.md`、`docs/L7-EVALUATION.md` �?HEAD 之后仍有�?��交修改（例�? HEAD �?`docs/HOMEWORK-COMPLIANCE.md:41` 写�?�完成（历史证据）�?�，工作区已改成�?026-11-19 新配�?��再�?触发”）。�?提交或回滚，保证�??查的提交与工作区�?致�?�\n- **提交粒度（`AGENTS.md:79` �?6 条）�?* �?��交同时改配置、E2E、AGENTS/README、新增�?照表与截图，建�?拆成 `fix:`（配�?测试）与 `docs:`（�?照表/README）两次提交，便于回滚。\n- **`docs/HOMEWORK-COMPLIANCE.md:3` �?依据不可追溯�?* “依�?��课程 PDF”没有文件名/页码，后�??核时无法定位要求原文，建�?���?PDF 名称与页�??�\n
+---
+
+## 做得好\n
+- **`opencode.json:42-58` �?MCP 改动在运行时�??�的�?* �?��话工具目录中�?��出现�?`fetch.fetch` �?context7 工具（含 context7 �?MCP instructions），说明直挂写法当前仍�?加载，迁移没有把 MCP 弄坏。\n- **`AGENTS.md:56-58`、`README.md:75-77` 新�?�?E2E 命令与实际文件一致�??* `tests/e2e/test_user_flow.py` �?`tests/e2e/overdue.e2e.spec.js` 均存�?��命令�?��接跑。\n- **`AGENTS.md:14-40` 的架构树已与真实前�?模块对齐�?* 核�?�?`web/api.js`、`web/filters.js`、`web/stats.js` �?��存在，不再是“app.js 包办�?切�?�的旧描述�?�\n- **`AGENTS.md:89` �?XSS 从口号变成可执�?验收项�??* “浏览器 E2E 覆盖 XSS 标�?”与新�?测试呼应，�?�?R1 的�?��?何验证�?��?�\n- **`tests/test_rules.py:97` �?`:111-116` �?`opencode.json` �?��改动同�?更新�?* 没有出现“改了配�??�测试还在�?旧路径�?�的静默�??；`:81-95` �?deny 规则的�?查也保留了�?�\n- **`tests/e2e/overdue.e2e.spec.js:92-94` 的结构�?�断�?�?��次提交里�?有效的安全断�?�?* �?��“没�?`<b>` 子元素�?�能真�?区分 `textContent` �?`innerHTML`，方向�?�??�\n- **E2E 计数更新保持�?致，没有留下旧期望�??* `:108-109`�? / 3）�?�`:119`�? 张卡）�?�`:122`（statTotal 3）�?�`:133`（undo �?3 张）四�?同�?，未出现半改状�?��?�\n- **`docs/HOMEWORK-COMPLIANCE.md:74-76` 主动�?���?��成项�?* 明确写�?�模拟同学环境�?��?�本地回�?，不�?��实平台�?�，没有把本�?bare remote 冒充平台 PR，这�?点比很�?提交诚实。\n- **提交信息使用 `fix:` 前缀，意图清晰�??* �?`AGENTS.md:79` 的约定一致�?�\n
+---
+
+�?句话结�?�?*不建�?��现状合并**—�?�MCP/权限�?��落在了官�?schema 已废弃的字�?上�?�新测试把废弃写法固化为项目事实，且文档引用了仓库中不存在的证据文件，建�?���??配置与文档�?�补�?次真实生效验证后再提交�??,

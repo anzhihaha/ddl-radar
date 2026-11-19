@@ -1,0 +1,6 @@
+{
+  "method": "OpenCode CLI --format json; step_finish.tokens.input + step_finish.tokens.cache.read; same prompt: read README.md first line then reply READY",
+  "baseline_fetch_only": 7186,
+  "after_context7": 7187,
+  "after_context7_and_docx": 7404
+}

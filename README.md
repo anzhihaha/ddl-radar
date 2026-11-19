@@ -55,6 +55,8 @@ opencode mcp list   # 应显示 ✓ fetch connected
 `http://127.0.0.1:8000/api/courses`，返回课程名与数量；配置中开启了
 `--allow-private-ips` 以允许访问本机 API。
 
+> 课程和 OpenCode 2.0.30 示例使用 `mcp.fetch` / `mcp.context7` 直挂形式；官方最新 schema 已把直挂标为 deprecated，未来升级时可迁移到 `mcp.servers` 并按 schema 调整 `timeout`。当前 `opencode mcp list` 显示两个 server 均 connected。
+
 同一配置文件还包含程序级权限护栏：`Remove-Item *`、`rm -rf *`、`rm -fr *`
 以及 `.env` 编辑会得到 `deny`。实际触发记录显示 shell 调用在进入执行前返回
 `permission.rejected`，测试目录与文件保持不变。
@@ -64,7 +66,7 @@ opencode mcp list   # 应显示 ✓ fetch connected
 从 L7 推荐中安装了两项：
 
 - **Context7**：远程 MCP，配置在 `mcp.context7`，用于查询库的最新文档；实际查询过 FastAPI lifespan。
-- **docx Skill**：来自 `anthropics/skills`，评测时安装在 `.agents/skills/docx`，版本记录在 `skills-lock.json`；实际读取过 L3 提交材料。为避免把整套 OOXML Schema 放进应用源码，评测后归档到 `C:\Users\16999\ddl-tools\docx-skill`。
+- **docx Skill**：来自 `anthropics/skills`，评测时安装在 `.agents/skills/docx`，版本信息保存在仓库外 `C:\Users\16999\ddl-tools\docx-skills-lock.json`；实际读取过 L3 提交材料。为避免把整套 OOXML Schema 放进应用源码，评测后归档到 `C:\Users\16999\ddl-tools\docx-skill`，并安装到全局 `C:\Users\16999\.config\opencode\skills\docx`。
 
 相同读取任务下，CLI `step_finish` 统计的常驻上下文约为：基线 7,186 → 加 Context7 7,187（Code Mode 按需加载，约 +1）→ 再加 docx Skill 7,404（+218）。详细评测见 `docs/L7-EVALUATION.md`。
 

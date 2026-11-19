@@ -7,7 +7,7 @@
 
 | 作业要求 | 当前实现 / 证据 | 状态 |
 | --- | --- | --- |
-| 安装 OpenCode、连接模型、配置权限 | `opencode.json`：`permission.edit=ask`、`permission.bash.*=ask`，并保留危险命令 deny 规则 | 完成 |
+| 安装 OpenCode、连接模型、配置权限 | `opencode.json`：`permissions` 中 edit/shell 默认 ask，并保留危险命令 deny 规则 | 完成 |
 | DDL 雷达 v0：添加、删除、排序、临期高亮、一个自选功能 | `提交材料.md`、`screenshots/01-basic.png`、`screenshots/02-radar-search.png`；自选功能为搜索 + 课程雷达 | 完成（历史 v0 材料） |
 | 含 HTML 标签的安全检查并修复 | `tests/test_rules.py` 静态检查；`tests/e2e/overdue.e2e.spec.js` 新增浏览器 XSS 标题检查 | 完成 |
 | 提示词记录，标出最有效/走偏的一句 | `提交材料.md` 第 2 节；`提交答案.txt` | 完成 |
@@ -20,7 +20,7 @@
 | `AGENTS.md`：技术栈、常用命令、至少 3 条可检查约定 | `AGENTS.md`，当前 8 条约定，并已更新前端模块与 E2E 命令 | 完成 |
 | 用 Plan agent 先计划后执行，升级为后端版本并要求测试 | `PLAN.md`、`DDL-Radar-实训2提交材料.docx`；FastAPI + SQLite + pytest | 完成 |
 | 至少一份规范文件，用 instructions 引入或按需读取，并验证遵守 | `RULES.md` + `opencode.json` 的 `instructions`；`tests/test_rules.py` 验证 R1/R3/R4 | 完成 |
-| 至少 3 次有意义的 git 提交 | `git log --oneline` 远超 3 次；见 `artifacts/git-log.txt` | 完成 |
+| 至少 3 次有意义的 git 提交 | `git log --oneline` 远超 3 次；见 `docs/evidence/git-log.txt` | 完成 |
 | 提交物：文件原文、AI 计划与修改意见、测试截图、git log | `DDL-Radar-实训2提交材料.docx`，测试截图已更新为 `screenshots/tests-45.png` | 完成（文档可重新导出） |
 
 ## L3 — Skill 与 Subagent
@@ -28,17 +28,17 @@
 | 作业要求 | 当前实现 / 证据 | 状态 |
 | --- | --- | --- |
 | 把重复流程写成 Skill，含 name/description/metadata | `.opencode/skills/add-feature/SKILL.md` | 完成 |
-| 不点名 Skill，提新需求，验证自动触发 | `screenshots/l3-skill-trigger.png`；`artifacts/l3-skill-plan.md` | 完成 |
-| 定义审查子代理，审查最近提交，说明采纳/不采纳 | `.opencode/agents/code-reviewer.md`；`artifacts/l3-code-review.md`、`l3-review-response.md`、L3 Word 附录 | 完成 |
+| 不点名 Skill，提新需求，验证自动触发 | `screenshots/l3-skill-trigger.png`；`docs/evidence/l3-skill-plan.md` | 完成 |
+| 定义审查子代理，审查最近提交，说明采纳/不采纳 | `.opencode/agents/code-reviewer.md`；`docs/evidence/l3-code-review-head-final.md`、`l3-review-response-20261119.md`、L3 Word 附录 | 完成 |
 | 提交物：Skill、子代理、触发截图、审查报告 | `DDL-Radar-L3提交材料.docx` / `.pdf` / `.zip` | 完成 |
 
 ## L4 — Hooks 与 MCP
 
 | 作业要求 | 当前实现 / 证据 | 状态 |
 | --- | --- | --- |
-| 接入 MCP Server，完成真实查询/网页操作 | `opencode.json` → `mcp.fetch`；2026-11-19 新会话实际调用 `fetch.fetch` 读取 `/api/courses`，见 `artifacts/l4-mcp-call.jsonl` | 完成 |
-| 一条必须执行的规则（权限/formatter/插件） | `opencode.json` 的 `permission` ask 默认值 + `permissions` deny 规则；`tests/test_rules.py` | 完成 |
-| 故意触发规则，证明生效 | `screenshots/l4-guard-blocked.png`；`artifacts/l4-guard-result.md`；2026-11-19 新配置下再次触发，`artifacts/l4-guard-call.jsonl` 返回 `Permission denied: shell`，`keep.txt` 仍在 | 完成 |
+| 接入 MCP Server，完成真实查询/网页操作 | `opencode.json` → `mcp.fetch`；2026-11-19 新会话实际调用 `fetch.fetch` 读取 `/api/courses`，见 `docs/evidence/l4-mcp-call.jsonl` | 完成 |
+| 一条必须执行的规则（权限/formatter/插件） | `opencode.json` 的 `permissions` ask + deny 规则；`tests/test_rules.py` | 完成 |
+| 故意触发规则，证明生效 | `screenshots/l4-guard-blocked.png`；`docs/evidence/l4-guard-result.md`；2026-11-19 新配置下再次触发，`docs/evidence/l4-guard-call.jsonl` 返回 `Permission denied: shell`，`keep.txt` 仍在 | 完成 |
 | 100 字说明为什么适合程序执行 | `DDL-Radar-L4提交材料.docx` 表格；`RULES.md` R4 | 完成 |
 
 ## L5 — Plugin 与多 Agent
@@ -55,7 +55,7 @@
 | 作业要求 | 当前实现 / 证据 | 状态 |
 | --- | --- | --- |
 | 推到 GitCode 或习惯平台，配置 PR 自动检查 | 本机没有 GitCode/GitHub 凭据，使用 `file:///C:/Users/16999/ddl-radar-remote.git` 本地 bare remote + `scripts/pr-check.ps1`；CI 定义在 `.github/workflows/ci.yml` | **本地回退，不是真实平台** |
-| PR 检查先失败后通过 | `screenshots/l6-pr-check.png`；`artifacts/pr-check-failed.txt`、`pr-check.txt` | 完成 |
+| PR 检查先失败后通过 | `screenshots/l6-pr-check.png`；`docs/evidence/pr-check-failed.txt`、`pr-check.txt` | 完成 |
 | 约 300 字课程总结 | `docs/L6-SUMMARY.md`；已更新到 v0–L7 阶段 | 完成 |
 | 可选项目说明 | `docs/PROJECT-INTRODUCTION.md` | 完成 |
 
@@ -63,11 +63,11 @@
 
 | 作业要求 | 当前实现 / 证据 | 状态 |
 | --- | --- | --- |
-| 从推荐中挑两个插件/MCP/Skill，实际使用 | **Context7 MCP**：`artifacts/l7-context7-call.jsonl` 实际查询 FastAPI lifespan；**docx Skill**：`screenshots/l7-docx.png` 实际读取 L3 Word；当前安装在全局 `C:\Users\16999\.config\opencode\skills\docx` | 完成 |
-| 记录装前装后上下文占用 | `artifacts/l7-context-measurements.json`：7,186 → 7,187 → 7,404 | 完成 |
+| 从推荐中挑两个插件/MCP/Skill，实际使用 | **Context7 MCP**：`docs/evidence/l7-context7-call.jsonl` 实际查询 FastAPI lifespan；**docx Skill**：`screenshots/l7-docx.png` 实际读取 L3 Word；当前安装在全局 `C:\Users\16999\.config\opencode\skills\docx` | 完成 |
+| 记录装前装后上下文占用 | `docs/evidence/l7-context-measurements.json`：7,186 → 7,187 → 7,404 | 完成 |
 | 读源码/配置，说明工具、钩子、命令 | `docs/L7-EVALUATION.md`；`screenshots/l7-context7.png`、`l7-docx.png` | 完成 |
 | 约 300 字评测报告，含保留/停用结论 | `docs/L7-EVALUATION.md`；L7 Word / PDF | 完成 |
-| 安装和使用截图、上下文对比 | `screenshots/l7-*`、`artifacts/l7-mcp-list.txt` | 完成 |
+| 安装和使用截图、上下文对比 | `screenshots/l7-*`、`docs/evidence/opencode-mcp-list.txt` | 完成 |
 
 ## 外部阻塞（需要你本人处理）
 
