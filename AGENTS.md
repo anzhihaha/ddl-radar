@@ -75,7 +75,7 @@ git log --oneline
 ## Checkable conventions
 
 1. **API scope:** Every JSON endpoint starts with `/api`; static frontend files are served outside that prefix.
-2. **Input validation:** Every write endpoint uses a Pydantic schema. A blank title/course, a non-positive `due`, or unknown fields must return HTTP 422.
+2. **Input validation:** Every write endpoint uses a Pydantic schema. A blank title/course, a non-positive or out-of-iCalendar-range `due`, or unknown fields must return HTTP 422.
 3. **Safe rendering:** User-provided titles and course names are only inserted with `textContent` or `setAttribute`; they must not be concatenated into `innerHTML`.
 4. **Test gate:** Any API behavior change includes at least one automated test, and `python -m pytest -q` must pass before committing.
 5. **Data ownership:** Deadlines are created/read/deleted through `/api/deadlines` and persisted in SQLite. The frontend must not use `localStorage` as the task store.

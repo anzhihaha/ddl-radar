@@ -4,7 +4,7 @@ import sqlite3
 import time
 import uuid
 from collections.abc import Iterator
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Annotated
 
@@ -51,8 +51,10 @@ def escape_ical_text(value: str) -> str:
 
 
 def format_ical_utc(timestamp_ms: int) -> str:
+    """Format milliseconds since the Unix epoch without OS localtime limits."""
+    epoch = datetime(1970, 1, 1, tzinfo=timezone.utc)
     return (
-        datetime.fromtimestamp(timestamp_ms / 1000, tz=timezone.utc)
+        (epoch + timedelta(milliseconds=timestamp_ms))
         .strftime("%Y%m%dT%H%M%SZ")
     )
 
