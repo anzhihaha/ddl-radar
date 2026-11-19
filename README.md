@@ -142,5 +142,5 @@ ddl-radar/
 - 后端是任务数据的唯一来源，前端不再使用 localStorage 保存任务。
 - 新增功能流程由 `.opencode/skills/add-feature/SKILL.md` 驱动；代码审查由 `.opencode/agents/code-reviewer.md` 完成。
 - MCP 使用 `mcp-server-fetch`；危险删除命令和 `.env` 编辑由 `opencode.json` 的权限规则程序级拒绝。
-- L7 的第三方 docx Skill 已归档到仓库外 `C:\Users\16999\ddl-tools\docx-skill`，避免把整套 OOXML Schema 混入应用源码；L7 提交包保留安装与调用证据。
+- L7 的第三方 docx Skill 已归档到仓库外 `C:\Users\16999\ddl-tools\docx-skill`，并安装到全局配置 `C:\Users\16999\.config\opencode\skills\docx`；这样既保留当前可用性，也避免把整套 OOXML Schema 混入应用源码。
 - 数据库和生成的 Word/PDF/ZIP 等产物不提交到 Git。

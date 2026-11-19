@@ -38,7 +38,7 @@
 | --- | --- | --- |
 | 接入 MCP Server，完成真实查询/网页操作 | `opencode.json` → `mcp.fetch`；2026-11-19 新会话实际调用 `fetch.fetch` 读取 `/api/courses`，见 `artifacts/l4-mcp-call.jsonl` | 完成 |
 | 一条必须执行的规则（权限/formatter/插件） | `opencode.json` 的 `permission` ask 默认值 + `permissions` deny 规则；`tests/test_rules.py` | 完成 |
-| 故意触发规则，证明生效 | `screenshots/l4-guard-blocked.png`；`artifacts/l4-guard-result.md` | 完成（历史证据） |
+| 故意触发规则，证明生效 | `screenshots/l4-guard-blocked.png`；`artifacts/l4-guard-result.md`；2026-11-19 新配置下再次触发，`artifacts/l4-guard-call.jsonl` 返回 `Permission denied: shell`，`keep.txt` 仍在 | 完成 |
 | 100 字说明为什么适合程序执行 | `DDL-Radar-L4提交材料.docx` 表格；`RULES.md` R4 | 完成 |
 
 ## L5 — Plugin 与多 Agent
@@ -63,7 +63,7 @@
 
 | 作业要求 | 当前实现 / 证据 | 状态 |
 | --- | --- | --- |
-| 从推荐中挑两个插件/MCP/Skill，实际使用 | **Context7 MCP**：`artifacts/l7-context7-call.jsonl` 实际查询 FastAPI lifespan；**docx Skill**：`screenshots/l7-docx.png` 实际读取 L3 Word | 完成（docx 评测后归档到仓库外） |
+| 从推荐中挑两个插件/MCP/Skill，实际使用 | **Context7 MCP**：`artifacts/l7-context7-call.jsonl` 实际查询 FastAPI lifespan；**docx Skill**：`screenshots/l7-docx.png` 实际读取 L3 Word；当前安装在全局 `C:\Users\16999\.config\opencode\skills\docx` | 完成 |
 | 记录装前装后上下文占用 | `artifacts/l7-context-measurements.json`：7,186 → 7,187 → 7,404 | 完成 |
 | 读源码/配置，说明工具、钩子、命令 | `docs/L7-EVALUATION.md`；`screenshots/l7-context7.png`、`l7-docx.png` | 完成 |
 | 约 300 字评测报告，含保留/停用结论 | `docs/L7-EVALUATION.md`；L7 Word / PDF | 完成 |
@@ -73,4 +73,4 @@
 
 1. **L5 真实同学安装**：当前用的是干净项目模拟，不能谎称是真实同学。若老师要求真人，需要找同学按 README 安装并截图。
 2. **L6 真实平台推送**：当前没有 GitCode/GitHub 凭据，只做了本地 bare remote 和本地 PR 检查；若老师要求平台链接，需要你登录后推送，或把仓库地址/凭据给我再补。
-3. **L7 docx Skill 当前归档位置**：评测证据保留，但为了不把第三方 OOXML 整包放进应用源码，已移到 `C:\Users\16999\ddl-tools\docx-skill`；如果要求“当前必须仍装在项目里”，可恢复 `.agents/skills/docx`，但会增加仓库体积。
+3. **L7 docx Skill 当前归档位置**：第三方 OOXML 整包不放进应用源码；评测时安装路径为 `.agents/skills/docx`，现在同时归档到 `C:\Users\16999\ddl-tools\docx-skill` 并安装到全局 `C:\Users\16999\.config\opencode\skills\docx`。如果老师要求项目目录内可见，可恢复 `.agents/skills/docx`，但会增加仓库体积。
