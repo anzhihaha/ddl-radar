@@ -4,7 +4,7 @@
 
 | 文件 | 用途 |
 | --- | --- |
-| `pytest-output.txt` | 45 项主测试 + 1 项 HTTP E2E 的实际输出 |
+| `pytest-output.txt` | 52 项主测试 + 1 项 HTTP E2E 的实际输出 |
 | `git-log.txt` | 当前提交历史 |
 | `opencode-mcp-list.txt` | `opencode mcp list` 显示 context7 与 fetch 均 connected |
 | `l4-mcp-call.jsonl` | 2026-11-19 通过 fetch MCP 读取 `/api/courses` 的原始事件 |
