@@ -30,6 +30,7 @@ def test_radar_module_exports_renderer_and_geometry() -> None:
         const window = {};
         const context = { window, document: {}, console };
         vm.createContext(context);
+        vm.runInContext(fs.readFileSync('web/time.js', 'utf8'), context);
         vm.runInContext(fs.readFileSync('web/radar.js', 'utf8'), context);
         const api = window.DDLRadarRadar;
         if (!api) throw new Error('window.DDLRadarRadar missing');
@@ -90,9 +91,11 @@ def test_event_module_exports_binder() -> None:
 def test_index_and_app_wire_the_new_modules() -> None:
     index = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
     app = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+    assert 'src="dashboard.js' in index
     assert 'src="radar.js' in index
     assert 'src="cards.js' in index
     assert 'src="events.js' in index
+    assert "window.DDLRadarDashboard" in app
     assert "window.DDLRadarRadar" in app
     assert "window.DDLRadarCards" in app
     assert "window.DDLRadarEvents" in app

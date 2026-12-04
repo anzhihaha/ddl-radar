@@ -25,8 +25,10 @@ web/
   api.js        JSON API client
   filters.js    search, course, and overdue filter helpers
   time.js       status buckets, duration and date formatting
-  items.js      payload normalisation, course summaries, sort/filter pipeline
+  items.js      payload normalisation, sort/filter/urgency pipeline
+  courses.js    course summary aggregation and canonical course names
   ui.js         setText, form errors, motion and editable-target helpers
+  dashboard.js  next-card, stats and today readouts
   radar.js      radar rendering and geometry helpers
   cards.js      deadline card rendering and status styling
   events.js     form, filter, delete, and keyboard event wiring
@@ -39,6 +41,8 @@ tests/
   test_db.py    schema, connection and concurrent-writer tests
   test_repository.py data-access layer tests
   test_time_module.py / test_items_module.py / test_ui_module.py
+  test_courses_module.py / test_dashboard_module.py
+  test_urgency_consistency.py frontend/backend urgency boundary parity
   e2e/
     test_user_flow.py      HTTP end-to-end flow
     overdue.e2e.spec.js    8 browser cases (auto-detected browser) and XSS check
@@ -94,7 +98,7 @@ git log --oneline
 
 - The app opens at `/` and the API is available under `/api`.
 - Create, list, and delete deadlines work after a page reload.
-- `python -m pytest -q` is green (currently 110 tests).
+- `python -m pytest -q` is green (currently 135 tests).
 - The browser console has no uncaught errors.
 - No user input is rendered as raw HTML; the browser E2E suite covers an XSS title.
 - Database failures return 503 with a readable message instead of a bare 500.

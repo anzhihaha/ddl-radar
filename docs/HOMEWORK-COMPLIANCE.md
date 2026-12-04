@@ -1,7 +1,7 @@
 # L1–L7 课后作业对照表
 
 > 依据：课程 PDF 的“课后作业 / 提交物”页面。  
-> 更新时间：2026-12-04。当前验证状态：`python -m pytest -q` → **110 passed**；`python -m pytest -q tests/e2e` → **3 passed**；`node tests/e2e/overdue.e2e.spec.js` → **8 passed**。
+> 更新时间：2026-12-04。当前验证状态：`python -m pytest -q` → **135 passed**；`python -m pytest -q tests/e2e` → **3 passed**；`node tests/e2e/overdue.e2e.spec.js` → **8 passed**。
 
 ## L1 — Vibe Coding 是什么
 

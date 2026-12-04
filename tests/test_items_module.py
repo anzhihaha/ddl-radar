@@ -3,18 +3,25 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 NODE = "node"
+DAY_MS = 24 * 60 * 60 * 1000
+
+# Inclusive 24h / 3d edges plus the first millisecond after each.
+BOUNDARY_OFFSETS = [0, DAY_MS, DAY_MS + 1, 3 * DAY_MS, 3 * DAY_MS + 1]
 
 
 def run_items(source: str) -> str:
-    """Evaluate assertions against filters.js + items.js in a Node VM."""
+    """Evaluate assertions against time.js + filters.js + items.js in a Node VM."""
     script = f"""
         const fs = require('fs');
         const vm = require('vm');
         const window = {{}};
         const context = {{ window, console }};
         vm.createContext(context);
+        vm.runInContext(fs.readFileSync('web/time.js', 'utf8'), context);
         vm.runInContext(fs.readFileSync('web/filters.js', 'utf8'), context);
         vm.runInContext(fs.readFileSync('web/items.js', 'utf8'), context);
         const items = window.DDLRadarItems;
@@ -37,10 +44,8 @@ def run_items(source: str) -> str:
 def test_items_module_exports_domain_helpers() -> None:
     run_items(
         """
-        for (const name of ['normalizeApiItem', 'normalizeCourseSummaries',
-                            'deriveCourseSummaries', 'getCanonicalCourseName',
-                            'getSearchTokens', 'sortItems', 'filterItems',
-                            'countUrgency']) {
+        for (const name of ['normalizeApiItem', 'getSearchTokens', 'sortItems',
+                            'filterItems', 'countUrgency']) {
           if (typeof items[name] !== 'function') throw new Error(name + ' missing');
         }
         console.log('exports ok');
@@ -78,52 +83,6 @@ def test_normalize_api_item_falls_back_to_current_time_for_created_at() -> None:
         const item = items.normalizeApiItem({ id: 1, title: 'x', due: 1 });
         if (!(item.createdAt >= before)) throw new Error('createdAt fallback missing');
         console.log('createdAt ok');
-        """
-    )
-
-
-def test_normalize_course_summaries_merges_case_insensitively() -> None:
-    run_items(
-        """
-        const rows = items.normalizeCourseSummaries([
-          { name: '数据结构', count: 2 },
-          { name: '  数据结构 ', count: 1 },
-          { name: 'C语言', count: 1 },
-        ]);
-        const byName = Object.fromEntries(rows.map((row) => [row.name, row.count]));
-        if (byName['数据结构'] !== 3) throw new Error('merge failed: ' + JSON.stringify(rows));
-        if (byName['C语言'] !== 1) throw new Error('second course lost');
-        console.log('summaries ok');
-        """
-    )
-
-
-def test_normalize_course_summaries_sorts_by_count_then_name() -> None:
-    run_items(
-        """
-        const rows = items.normalizeCourseSummaries([
-          { name: '乙', count: 2 },
-          { name: '甲', count: 2 },
-          { name: '丙', count: 5 },
-        ]);
-        const order = rows.map((row) => row.name).join(',');
-        if (order !== '丙,甲,乙') throw new Error('order wrong: ' + order);
-        console.log('order ok');
-        """
-    )
-
-
-def test_derive_course_summaries_uses_item_courses() -> None:
-    run_items(
-        """
-        const rows = items.deriveCourseSummaries([
-          { course: '数据结构' },
-          { course: '数据结构' },
-          { course: 'C语言' },
-        ]);
-        if (rows.length !== 2) throw new Error('expected 2 courses');
-        if (rows[0].name !== '数据结构' || rows[0].count !== 2) throw new Error('counts wrong');
-        console.log('derive ok');
         """
     )
 
@@ -194,12 +153,46 @@ def test_count_urgency_buckets_every_item_once() -> None:
     )
 
 
-def test_canonical_course_name_prefers_existing_spelling() -> None:
+@pytest.mark.parametrize("offset", BOUNDARY_OFFSETS)
+def test_count_urgency_matches_get_status_at_boundaries(offset: int) -> None:
+    """countUrgency must bucket exactly as time.getStatus does at every edge."""
+    run_items(
+        f"""
+        const now = 1_000_000;
+        const due = now + {offset};
+        const status = window.DDLRadarTime.getStatus(due, now);
+        const counts = items.countUrgency([{{ due }}], now);
+        if (counts[status] !== 1) {{
+          throw new Error('countUrgency disagrees with getStatus at offset {offset}: '
+            + status + ' ' + JSON.stringify(counts));
+        }}
+        const bucketed = counts.overdue + counts.critical + counts.soon + counts.safe;
+        if (bucketed !== 1) {{
+          throw new Error('expected exactly one bucket at offset {offset}: '
+            + JSON.stringify(counts));
+        }}
+        console.log('parity ok {offset}');
+        """
+    )
+
+
+def test_count_urgency_reads_boundaries_from_time_module() -> None:
+    """Changing time.js boundaries must change countUrgency (no local copies)."""
     run_items(
         """
-        const source = [{ course: '数据结构' }, { course: 'C语言' }];
-        if (items.getCanonicalCourseName(source, '数据结构  ') !== '数据结构') throw new Error('canonical mismatch');
-        if (items.getCanonicalCourseName(source, '操作系统') !== '操作系统') throw new Error('new name mismatch');
-        console.log('canonical ok');
+        const now = 1_000_000;
+        const t = window.DDLRadarTime;
+        t.STATUS_BOUNDARIES.critical = 1_000;
+        t.STATUS_BOUNDARIES.soon = 2_000;
+
+        const counts = items.countUrgency([
+          { due: now + 1_500 },
+          { due: now + 2_000 },
+          { due: now + 2_001 },
+        ], now);
+        if (counts.critical !== 0) throw new Error('critical ' + counts.critical);
+        if (counts.soon !== 2) throw new Error('soon ' + counts.soon);
+        if (counts.safe !== 1) throw new Error('safe ' + counts.safe);
+        console.log('shared boundaries ok');
         """
     )

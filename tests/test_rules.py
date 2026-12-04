@@ -10,9 +10,11 @@ CARDS_SOURCE = (ROOT / "web" / "cards.js").read_text(encoding="utf-8")
 EVENTS_SOURCE = (ROOT / "web" / "events.js").read_text(encoding="utf-8")
 API_SOURCE = (ROOT / "web" / "api.js").read_text(encoding="utf-8")
 TIME_SOURCE = (ROOT / "web" / "time.js").read_text(encoding="utf-8")
+COURSES_SOURCE = (ROOT / "web" / "courses.js").read_text(encoding="utf-8")
 ITEMS_SOURCE = (ROOT / "web" / "items.js").read_text(encoding="utf-8")
 UI_SOURCE = (ROOT / "web" / "ui.js").read_text(encoding="utf-8")
 TOAST_SOURCE = (ROOT / "web" / "toast.js").read_text(encoding="utf-8")
+DASHBOARD_SOURCE = (ROOT / "web" / "dashboard.js").read_text(encoding="utf-8")
 STATS_SOURCE = (ROOT / "web" / "stats.js").read_text(encoding="utf-8")
 FRONTEND_SOURCE = "\n".join(
     [
@@ -22,9 +24,11 @@ FRONTEND_SOURCE = "\n".join(
         EVENTS_SOURCE,
         API_SOURCE,
         TIME_SOURCE,
+        COURSES_SOURCE,
         ITEMS_SOURCE,
         UI_SOURCE,
         TOAST_SOURCE,
+        DASHBOARD_SOURCE,
         STATS_SOURCE,
     ]
 )
@@ -99,7 +103,7 @@ def test_overdue_filter_is_wired_into_the_visible_items_pipeline():
     assert "filterItems(sortedItems" in APP_SOURCE
     assert 'ctx.els.overdueFilter.addEventListener("click"' in EVENTS_SOURCE
     assert "state.overdueOnly = false" in APP_SOURCE
-    assert "els.overdueFilter.disabled" in APP_SOURCE
+    assert "els.overdueFilter.disabled" in DASHBOARD_SOURCE
 
 
 def test_frontend_modules_are_loaded_in_dependency_order():
@@ -108,9 +112,11 @@ def test_frontend_modules_are_loaded_in_dependency_order():
         "filters.js",
         "api.js",
         "time.js",
+        "courses.js",
         "items.js",
         "ui.js",
         "toast.js",
+        "dashboard.js",
         "radar.js",
         "cards.js",
         "events.js",

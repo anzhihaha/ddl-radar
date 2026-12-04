@@ -1,7 +1,6 @@
 "use strict";
 
 (() => {
-  const DAY_MS = 24 * 60 * 60 * 1000;
   const STATUSES = ["overdue", "critical", "soon", "safe"];
   const RADAR_CENTER = 200;
   const RADAR_RADIUS = 154;
@@ -329,7 +328,7 @@
       return Math.min(0.17, 0.07 + (itemIndex % 3) * 0.035);
     }
 
-    const days = remaining / DAY_MS;
+    const days = remaining / ctx.DAY_MS;
     let fraction;
 
     if (days <= 1) {
@@ -418,24 +417,15 @@
   }
 
   function updateRadarSummary(now) {
-    let critical = 0;
-    let soon = 0;
-    let overdue = 0;
+    const counts = { overdue: 0, critical: 0, soon: 0, safe: 0 };
 
     for (const item of ctx.state.items) {
-      const remaining = item.due - now;
-      if (remaining <= 0) {
-        overdue += 1;
-      } else if (remaining <= DAY_MS) {
-        critical += 1;
-      } else if (remaining <= 3 * DAY_MS) {
-        soon += 1;
-      }
+      counts[ctx.getStatus(item.due, now)] += 1;
     }
 
-    ctx.setText(ctx.els.radarCountCritical, String(critical));
-    ctx.setText(ctx.els.radarCountSoon, String(soon));
-    ctx.setText(ctx.els.radarCountOverdue, String(overdue));
+    ctx.setText(ctx.els.radarCountCritical, String(counts.critical));
+    ctx.setText(ctx.els.radarCountSoon, String(counts.soon));
+    ctx.setText(ctx.els.radarCountOverdue, String(counts.overdue));
     ctx.setText(ctx.els.radarCountTotal, `共 ${ctx.state.items.length} 项`);
     ctx.setText(ctx.els.radarCourseTotal, `${visibleCourseCount} 门课程`);
     ctx.setText(ctx.els.radarCourseCount, `${visibleCourseCount} 门课程`);

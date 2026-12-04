@@ -79,7 +79,7 @@ npm install
 node tests/e2e/overdue.e2e.spec.js
 ```
 
-当前 **110 项测试全部通过**（含 3 项 HTTP E2E），并额外提供 8 项浏览器端到端流程，覆盖：
+当前 **135 项测试全部通过**（含 3 项 HTTP E2E），并额外提供 8 项浏览器端到端流程，覆盖：
 
 - 健康检查、创建、列表、截止时间排序；
 - 课程列表 `/api/courses` 的大小写/空白合并、数量与排序；
@@ -116,8 +116,10 @@ ddl-radar/
 │  ├─ api.js         JSON API 客户端（含 fetchStats）
 │  ├─ filters.js     搜索、课程与逾期筛选
 │  ├─ time.js        状态分档、时长/日期格式化
-│  ├─ items.js       数据归一化、课程汇总、排序与筛选管线
+│  ├─ courses.js     课程汇总与 canonical 课程名
+│  ├─ items.js       数据归一化、排序、筛选与紧急度计数
 │  ├─ ui.js          setText、表单错误等 DOM 工具
+│  ├─ dashboard.js   下一 DDL、统计与今日标签读数
 │  ├─ radar.js       课程雷达渲染与几何计算
 │  ├─ cards.js       DDL 卡片渲染与状态样式
 │  ├─ events.js      表单、筛选、删除与键盘事件接线
@@ -130,6 +132,8 @@ ddl-radar/
 │  ├─ test_db.py         连接、schema 与并发写入
 │  ├─ test_repository.py 数据访问层单元测试
 │  ├─ test_time_module.py / test_items_module.py / test_ui_module.py
+│  ├─ test_courses_module.py / test_dashboard_module.py
+│  ├─ test_urgency_consistency.py  前后端紧急度边界一致性
 │  └─ e2e/
 │     ├─ test_user_flow.py     独立启动服务的 HTTP 端到端流程
 │     └─ overdue.e2e.spec.js   8 项 Playwright 浏览器流程与 XSS 检查

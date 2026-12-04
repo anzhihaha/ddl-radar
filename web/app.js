@@ -17,12 +17,16 @@
     formatDateTimeLabel,
     formatTodayLabel,
     getDefaultDueValue,
+    DAY_MS,
+    STATUS_BOUNDARIES,
   } = window.DDLRadarTime;
   const {
-    normalizeApiItem,
     normalizeCourseSummaries,
     deriveCourseSummaries,
     getCanonicalCourseName: canonicalCourseName,
+  } = window.DDLRadarCourses;
+  const {
+    normalizeApiItem,
     getSearchTokens: tokenizeSearch,
     sortItems,
     filterItems,
@@ -104,7 +108,6 @@
 
   let newlyAddedId = null;
   let pendingDelete = null;
-  let lastTodayKey = "";
   let targetCardTimer = null;
   let courseSummaries = [];
   let courseSummariesRequestId = 0;
@@ -121,6 +124,8 @@
   const radarContext = {
     els,
     state,
+    DAY_MS,
+    STATUS_BOUNDARIES,
     normalizeSearch,
     matchesSearch,
     getSearchTokens,
@@ -134,6 +139,23 @@
     getStatus,
     getRelativeLabel,
     setText,
+  };
+  const dashboardContext = {
+    els,
+    state,
+    getStatus,
+    describeDuration,
+    formatDateTimeLabel,
+    formatClock,
+    formatLongCountdown,
+    formatTodayLabel,
+    countUrgency,
+    setText,
+    setTitle(title) {
+      if (document.title !== title) {
+        document.title = title;
+      }
+    },
   };
   const eventsContext = {
     els,
@@ -187,6 +209,13 @@
 
   window.DDLRadarRadar.setContext(radarContext);
   window.DDLRadarCards.setContext(cardsContext);
+  window.DDLRadarDashboard.setContext(dashboardContext);
+
+  const {
+    updateNextCard,
+    updateStats,
+    updateToday,
+  } = window.DDLRadarDashboard;
 
   init();
 
@@ -688,90 +717,6 @@
     updateStats(now);
     updateRadarSummary(now);
     refreshRadarReadout(now);
-  }
-
-  function updateNextCard(now) {
-    if (state.items.length === 0) {
-      els.nextCard.dataset.status = "empty";
-      setText(els.nextLabel, "下一个 DDL");
-      setText(els.nextCountdown, "STANDBY");
-      setText(els.nextName, "添加第一个 DDL，雷达开始扫描。");
-      setText(els.nextWhen, "");
-      setText(els.signalText, "待命");
-      return;
-    }
-
-    const nextItem = state.items.reduce((earliest, item) =>
-      item.due < earliest.due ? item : earliest
-    );
-    const remaining = nextItem.due - now;
-    const status = getStatus(nextItem.due, now);
-
-    els.nextCard.dataset.status = status;
-    setText(els.nextName, nextItem.title);
-    setText(
-      els.nextWhen,
-      `${nextItem.course || "未分类"} · 截止于 ${formatDateTimeLabel(nextItem.due, now)}`
-    );
-
-    if (status === "overdue") {
-      const overdueFor = now - nextItem.due;
-      setText(els.nextLabel, "最近的 DDL 已逾期");
-      setText(
-        els.nextCountdown,
-        overdueFor < 60 * 1000
-          ? "刚刚逾期"
-          : `逾期 ${describeDuration(overdueFor)}`
-      );
-      setText(els.signalText, "已逾期");
-      return;
-    }
-
-    setText(els.nextLabel, "距下一个 DDL");
-
-    if (status === "critical") {
-      setText(els.nextCountdown, formatClock(remaining));
-      setText(els.signalText, "告急");
-      return;
-    }
-
-    setText(els.nextCountdown, formatLongCountdown(remaining));
-    setText(els.signalText, status === "soon" ? "临近" : "扫描中");
-  }
-
-  function updateStats(now) {
-    const counts = countUrgency(state.items, now);
-
-    setText(els.statOpen, String(counts.total));
-    setText(els.statUrgent, String(counts.critical));
-    setText(els.statOverdue, String(counts.overdue));
-    setText(els.overdueFilterCount, String(counts.overdue));
-    els.overdueFilter.disabled = counts.overdue === 0 && !state.overdueOnly;
-    els.overdueFilter.setAttribute(
-      "aria-pressed",
-      String(state.overdueOnly)
-    );
-
-    els.statUrgent.parentElement.dataset.active = String(counts.critical > 0);
-    els.statOverdue.parentElement.dataset.active = String(counts.overdue > 0);
-
-    const alertCount = counts.critical + counts.overdue;
-    const nextTitle = `${alertCount > 0 ? `(${alertCount}) ` : ""}DDL Radar · 截止日期雷达`;
-    if (document.title !== nextTitle) {
-      document.title = nextTitle;
-    }
-  }
-
-  function updateToday(now) {
-    const date = new Date(now);
-    const key = `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
-
-    if (key === lastTodayKey) {
-      return;
-    }
-
-    lastTodayKey = key;
-    setText(els.todayLabel, formatTodayLabel(now));
   }
 
   function focusComposer() {

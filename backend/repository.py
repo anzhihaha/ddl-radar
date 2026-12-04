@@ -12,6 +12,12 @@ from .db import list_course_counts
 
 DEADLINE_COLUMNS = "id, title, course, due, created_at"
 
+# Urgency boundaries used by the statistics aggregation. They mirror
+# STATUS_BOUNDARIES in web/time.js (critical = 24h, soon = 3d); the
+# frontend/backend parity is locked by tests/test_urgency_consistency.py.
+URGENCY_CRITICAL_MS = 24 * 60 * 60 * 1000
+URGENCY_SOON_MS = 3 * URGENCY_CRITICAL_MS
+
 
 def list_deadlines(connection: sqlite3.Connection) -> list[sqlite3.Row]:
     """Return every deadline ordered by due time, then creation time."""
@@ -57,7 +63,6 @@ def delete_deadline(connection: sqlite3.Connection, deadline_id: str) -> bool:
 
 def semester_stats(connection: sqlite3.Connection, now_ms: int) -> dict:
     """Bucket all deadlines by urgency for the statistics page."""
-    day = 24 * 60 * 60 * 1000
     rows = list_due_dates(connection)
     counts = {"overdue": 0, "critical": 0, "soon": 0, "safe": 0}
 
@@ -65,9 +70,9 @@ def semester_stats(connection: sqlite3.Connection, now_ms: int) -> dict:
         remaining = row["due"] - now_ms
         if remaining <= 0:
             counts["overdue"] += 1
-        elif remaining <= day:
+        elif remaining <= URGENCY_CRITICAL_MS:
             counts["critical"] += 1
-        elif remaining <= 3 * day:
+        elif remaining <= URGENCY_SOON_MS:
             counts["soon"] += 1
         else:
             counts["safe"] += 1

@@ -18,8 +18,8 @@
 ```text
 ┌───────────────────────────── 浏览器（同源） ─────────────────────────────┐
 │ index.html / stats.html                                                   │
-│   filters.js  time.js  items.js  ui.js  api.js                            │
-│   radar.js  cards.js  events.js  app.js        stats.js                   │
+│   filters.js  time.js  courses.js  items.js  ui.js  api.js                │
+│   dashboard.js  radar.js  cards.js  events.js  app.js  stats.js           │
 │                     │ fetch(JSON)                                         │
 └─────────────────────┼─────────────────────────────────────────────────────┘
                       ▼
@@ -41,7 +41,9 @@
 | --- | --- | --- |
 | `web/filters.js` | 课程/关键词/逾期三个纯过滤谓词 | 无 |
 | `web/time.js` | 状态分档、时长与日期格式化、默认截止时间 | 无（纯函数） |
-| `web/items.js` | API 数据归一化、课程汇总、排序与三滤镜组合 | `filters.js` |
+| `web/items.js` | API 数据归一化、排序、三滤镜组合与紧急度计数 | `filters.js`、`time.js` |
+| `web/courses.js` | 课程汇总与 canonical 课程名 | `filters.js` |
+| `web/dashboard.js` | 下一 DDL、统计数字与今日标签读数 | 由 `app.js` 注入上下文 |
 | `web/ui.js` | `setText`、表单错误、减少动画偏好、可编辑目标判断 | DOM |
 | `web/api.js` | JSON 请求封装、错误消息、`fetchStats` | `fetch` |
 | `web/radar.js` | 课程扇区几何、圆点布局与雷达 DOM | `time.js` 常量 |
@@ -55,7 +57,7 @@
 1. **纯逻辑下沉**：时间、过滤、排序、归一化都不碰 DOM，便于用 Node VM 直接做单元测试。
 2. **显式上下文**：`radar.js`、`cards.js`、`events.js` 不直接读全局状态，而是通过 `setContext()` / `bindEvents(ctx)` 接收依赖，避免隐式耦合。
 3. **单一数据源**：任务只存在 SQLite；前端只缓存一次请求结果，刷新后重新拉取。
-4. **状态阈值只定义一次**：`time.js` 的 `STATUS_BOUNDARIES` 同时供列表、雷达和统计使用，避免 24 小时/3 天边界在三个文件里各写一遍。
+4. **状态阈值只定义一次**：前端分档统一走 `time.js` 的 `getStatus` / `STATUS_BOUNDARIES`，列表、雷达和统计不再各写一套；后端 `repository.py` 的同值常量由 `tests/test_urgency_consistency.py` 锁定跨端一致。
 
 ## 4. 后端分层
 
@@ -89,11 +91,11 @@
 - 选择：B，并让 `/api/courses` 与 `/api/stats` 复用 `list_course_counts()`。
 - 理由：统计页与首页看到的是同一份数据；课程分组的大小写/空白规则只实现一次，测试只需覆盖一个入口。
 
-### 5.4 前端拆成 time/items/ui，而不是继续堆在 app.js
+### 5.4 前端拆成 time/items/courses/dashboard/ui，而不是继续堆在 app.js
 
 - 备选 A：保留单文件 `app.js`，靠注释分区。
 - 备选 B：按“纯函数 / 视图 / 事件”拆模块。
-- 选择：B。`time.js`、`items.js`、`ui.js` 负责可复用逻辑，`app.js` 只保留状态与编排。
+- 选择：B。`time.js`、`courses.js`、`items.js`、`dashboard.js`、`ui.js` 负责可复用逻辑，`app.js` 只保留状态与编排。
 - 理由：这些逻辑是测试重点，拆出来后可以用 Node VM 在没有浏览器的情况下验证；同时把 `stats.js` 从“自己写 fetch + 自己写 setText”改为复用 `api.js` / `ui.js`，消除重复实现。
 
 ### 5.5 错误处理：统一 503，而不是让异常冒泡
