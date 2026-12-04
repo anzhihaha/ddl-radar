@@ -4,7 +4,7 @@ import pytest
 from pydantic import ValidationError
 
 from backend.main import escape_ical_text, fold_ical_line, format_ical_utc
-from backend.schemas import DeadlineCreate
+from backend.schemas import MAX_ICAL_TIMESTAMP_MS, DeadlineCreate
 
 
 def test_escape_ical_text_handles_reserved_characters():
@@ -45,3 +45,44 @@ def test_deadline_create_rejects_unknown_fields():
             due=1_800_000_000_000,
             unexpected="nope",
         )
+
+
+def test_escape_ical_text_leaves_plain_text_unchanged():
+    assert escape_ical_text("DDL Radar 实验报告") == "DDL Radar 实验报告"
+
+
+def test_format_ical_utc_accepts_lower_boundary():
+    assert format_ical_utc(0) == "19700101T000000Z"
+
+
+def test_format_ical_utc_accepts_upper_boundary():
+    assert format_ical_utc(MAX_ICAL_TIMESTAMP_MS) == "99991231T235959Z"
+
+
+@pytest.mark.parametrize("timestamp", [-1, MAX_ICAL_TIMESTAMP_MS + 1])
+def test_format_ical_utc_rejects_out_of_range(timestamp):
+    with pytest.raises(ValueError):
+        format_ical_utc(timestamp)
+
+
+def test_fold_ical_line_keeps_short_lines_intact():
+    assert fold_ical_line("SUMMARY:DDL Radar") == "SUMMARY:DDL Radar"
+
+
+def test_deadline_create_rejects_whitespace_only_title():
+    with pytest.raises(ValidationError):
+        DeadlineCreate(title="   ", course="数据结构", due=1_800_000_000_000)
+
+
+def test_deadline_create_accepts_maximum_timestamp():
+    payload = DeadlineCreate(
+        title="最远的 DDL",
+        course="数据结构",
+        due=MAX_ICAL_TIMESTAMP_MS,
+    )
+    assert payload.due == MAX_ICAL_TIMESTAMP_MS
+
+
+def test_deadline_create_rejects_zero_due():
+    with pytest.raises(ValidationError):
+        DeadlineCreate(title="实验", course="数据结构", due=0)

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sqlite3
 import time
 
 import pytest
@@ -316,7 +317,10 @@ def test_stats_page_is_served(client):
     assert response.status_code == 200
     assert "学期统计" in response.text
     assert "stats.js" in response.text
-    assert "/api/stats" in client.get("/stats.js").text
+    stats_script = client.get("/stats.js").text
+    api_script = client.get("/api.js").text
+    assert "fetchStats" in stats_script
+    assert 'const STATS_API = "/api/stats";' in api_script
 
 
 def test_courses_and_stats_share_course_counts(client):
@@ -350,3 +354,15 @@ def test_html_title_is_stored_and_returned_verbatim(client):
     assert response.status_code == 201
     assert response.json()["title"] == title
     assert client.get("/api/deadlines").json()[0]["title"] == title
+
+
+def test_database_failures_return_503_instead_of_500(client, monkeypatch):
+    def broken_connect(path):
+        raise sqlite3.OperationalError("disk I/O error")
+
+    monkeypatch.setattr("backend.main.connect", broken_connect)
+
+    response = client.get("/api/deadlines")
+
+    assert response.status_code == 503
+    assert "数据库" in response.json()["detail"]
