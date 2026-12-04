@@ -1,0 +1,10 @@
+﻿$ node tests/e2e/overdue.e2e.spec.js
+ok - adds a deadline and plots it on the course radar
+ok - renders an HTML title as literal text without executing it
+ok - filters by overdue state, course and keyword together
+ok - sorts by due time and toggles the direction
+ok - deletes a deadline and restores it with undo
+ok - shows aggregated semester statistics on the stats page
+ok - exports an iCalendar feed with one event per deadline
+ok - recovers from a form validation error
+E2E browser suite passed (8 tests)

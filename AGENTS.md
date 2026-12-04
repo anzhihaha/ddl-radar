@@ -14,15 +14,19 @@
 
 ```text
 backend/
-  main.py       FastAPI app, API routes, static file serving
+  main.py       FastAPI app, API routes, static file serving, 503 handler
+  repository.py SQL queries and aggregation (data-access layer)
   db.py         SQLite schema and connection helpers
   schemas.py    Pydantic request/response models
 web/
   index.html    application shell
   styles.css    visual system and responsive layout
-  app.js        UI state, orchestration, and time updates
+  app.js        UI state and orchestration
   api.js        JSON API client
   filters.js    search, course, and overdue filter helpers
+  time.js       status buckets, duration and date formatting
+  items.js      payload normalisation, course summaries, sort/filter pipeline
+  ui.js         setText, form errors, motion and editable-target helpers
   radar.js      radar rendering and geometry helpers
   cards.js      deadline card rendering and status styling
   events.js     form, filter, delete, and keyboard event wiring
@@ -32,9 +36,12 @@ tests/
   test_api.py   API behavior and validation
   test_units.py pure helpers and schema tests
   test_rules.py project-rule and config compliance checks
+  test_db.py    schema, connection and concurrent-writer tests
+  test_repository.py data-access layer tests
+  test_time_module.py / test_items_module.py / test_ui_module.py
   e2e/
     test_user_flow.py      HTTP end-to-end flow
-    overdue.e2e.spec.js    Playwright/Edge browser flow and XSS check
+    overdue.e2e.spec.js    8 browser cases (auto-detected browser) and XSS check
 .opencode/
   skills/add-feature/SKILL.md   reusable feature workflow
   agents/code-reviewer.md       read-only review subagent
@@ -59,7 +66,7 @@ python -m pytest -q
 
 # Run the HTTP and browser end-to-end tests
 python -m pytest -q tests/e2e
-node tests/e2e/overdue.e2e.spec.js
+node tests/e2e/overdue.e2e.spec.js   # auto-detects Edge/Chrome/Chromium
 
 # Reload OpenCode config and verify the MCP servers
 opencode reload
@@ -87,9 +94,10 @@ git log --oneline
 
 - The app opens at `/` and the API is available under `/api`.
 - Create, list, and delete deadlines work after a page reload.
-- `python -m pytest -q` is green.
+- `python -m pytest -q` is green (currently 110 tests).
 - The browser console has no uncaught errors.
-- No user input is rendered as raw HTML; the browser E2E test covers an XSS title.
+- No user input is rendered as raw HTML; the browser E2E suite covers an XSS title.
+- Database failures return 503 with a readable message instead of a bare 500.
 - `opencode mcp list` shows the `fetch` and `context7` servers connected.
 - A denied destructive command is blocked before the shell starts.
 

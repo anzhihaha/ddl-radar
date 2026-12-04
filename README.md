@@ -79,7 +79,7 @@ npm install
 node tests/e2e/overdue.e2e.spec.js
 ```
 
-当前 **52 项测试全部通过**，并额外提供 HTTP 端到端与浏览器端到端流程测试，覆盖：
+当前 **110 项测试全部通过**（含 3 项 HTTP E2E），并额外提供 8 项浏览器端到端流程，覆盖：
 
 - 健康检查、创建、列表、截止时间排序；
 - 课程列表 `/api/courses` 的大小写/空白合并、数量与排序；
@@ -90,6 +90,7 @@ node tests/e2e/overdue.e2e.spec.js
 - `tests/e2e/test_user_flow.py`：创建 → 列表 → 课程 → 统计 → ICS → 页面 → 删除；
 - 删除成功和 404；
 - 空白标题、空白课程、非法时间、未知字段等 422 场景；
+- 数据库故障返回 503 而不是 500；并发写入不丢记录；
 - XSS 标题原样存储；
 - 静态页面服务；
 - Rule R1（用户文本不得进入 `innerHTML`）；
@@ -97,38 +98,51 @@ node tests/e2e/overdue.e2e.spec.js
 - Rule R4（`opencode.json` 的 MCP 与危险命令 deny 规则）；
 - 前端课程筛选必须经过 API。
 
+浏览器 E2E 会自动探测 Edge / Chrome / Chromium（可用 `DDL_RADAR_BROWSER` 覆盖），每个用例使用独立数据库，覆盖添加、XSS、组合筛选、排序、删除撤销、统计页、iCalendar 导出和表单校验恢复。设计取舍见 [`docs/DESIGN.md`](docs/DESIGN.md)。
+
 ## 项目结构
 
 ```text
 ddl-radar/
 ├─ backend/
-│  ├─ main.py       FastAPI 应用、API 路由、静态托管
-│  ├─ db.py         SQLite 连接与 schema
-│  └─ schemas.py    Pydantic 请求/响应模型
+│  ├─ main.py        FastAPI 应用、API 路由、静态托管、503 处理
+│  ├─ repository.py  SQL 查询与统计聚合（数据访问层）
+│  ├─ db.py          SQLite 连接、WAL、schema
+│  └─ schemas.py     Pydantic 请求/响应模型
 ├─ web/
 │  ├─ index.html
-│  ├─ stats.html    学期统计页
-│  ├─ stats.js      统计页脚本
-│  ├─ api.js        JSON API 客户端
-│  ├─ filters.js    搜索、课程与逾期筛选
-│  ├─ radar.js      课程雷达渲染与几何计算
-│  ├─ cards.js      DDL 卡片渲染与状态样式
-│  ├─ events.js     表单、筛选、删除与键盘事件接线
+│  ├─ stats.html     学期统计页
+│  ├─ stats.js       统计页脚本（复用 api.js / ui.js）
+│  ├─ api.js         JSON API 客户端（含 fetchStats）
+│  ├─ filters.js     搜索、课程与逾期筛选
+│  ├─ time.js        状态分档、时长/日期格式化
+│  ├─ items.js       数据归一化、课程汇总、排序与筛选管线
+│  ├─ ui.js          setText、表单错误等 DOM 工具
+│  ├─ radar.js       课程雷达渲染与几何计算
+│  ├─ cards.js       DDL 卡片渲染与状态样式
+│  ├─ events.js      表单、筛选、删除与键盘事件接线
 │  ├─ styles.css
-│  └─ app.js        前端状态、总调度与时间更新
+│  └─ app.js         前端状态、总调度与时间更新
 ├─ tests/
-│  ├─ test_api.py   API 行为与校验测试
-│  ├─ test_units.py 纯函数与 Pydantic 单元测试
-│  ├─ test_rules.py 规则与配置合规检查
+│  ├─ test_api.py        API 行为与校验测试
+│  ├─ test_units.py      纯函数与 Pydantic 单元测试
+│  ├─ test_rules.py      规则与配置合规检查
+│  ├─ test_db.py         连接、schema 与并发写入
+│  ├─ test_repository.py 数据访问层单元测试
+│  ├─ test_time_module.py / test_items_module.py / test_ui_module.py
 │  └─ e2e/
 │     ├─ test_user_flow.py     独立启动服务的 HTTP 端到端流程
-│     └─ overdue.e2e.spec.js   Playwright Core + Edge 流程与 XSS 检查
+│     └─ overdue.e2e.spec.js   8 项 Playwright 浏览器流程与 XSS 检查
+├─ docs/
+│  ├─ DESIGN.md       模块边界、分层与关键取舍
+│  ├─ HOMEWORK-COMPLIANCE.md
+│  ├─ TESTING.md      测试分层与验证记录
+│  └─ evidence/       提交用证据
 ├─ .opencode/
 │  ├─ skills/add-feature/SKILL.md   新增功能流程 Skill
 │  └─ agents/code-reviewer.md       只读代码审查子代理
 ├─ scripts/pr-check.ps1             本地 PR 检查
 ├─ .github/workflows/ci.yml         平台流水线定义
-├─ docs/                             课程总结、评测与项目简介
 ├─ AGENTS.md        项目记忆文件
 ├─ RULES.md         项目规则文件（OpenCode instructions）
 ├─ PLAN.md          先计划后执行的升级计划

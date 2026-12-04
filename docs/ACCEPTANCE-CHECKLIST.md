@@ -1,7 +1,7 @@
 # 本次变更验收清单
 
-更新时间：2026-11-19  
-范围：前端模块拆分、iCalendar 极端时间戳处理、`docs/evidence` 与提交包证据完整性。
+更新时间：2026-12-04
+范围：前端模块化（time / items / ui）、`stats.js` 复用 API 客户端、后端 repository 分层、数据库故障 503、单元与浏览器 E2E 扩充、设计与测试文档。
 
 状态说明：
 
@@ -13,45 +13,44 @@
 
 | # | 检查项 | 实际命令 | 结果 | 状态 |
 | --- | --- | --- | --- | --- |
-| A1 | 完整 pytest | `python -m pytest -q` | `52 passed in 8.22s` | 通过 |
-| A2 | HTTP 端到端 | `python -m pytest -q tests/e2e` | `1 passed in 6.27s` | 通过 |
-| A3 | 浏览器端到端 | `node tests/e2e/overdue.e2e.spec.js` | `E2E browser flow passed` | 通过 |
-| A4 | 前端模块契约测试 | `python -m pytest tests/test_modules.py -q` | 4 项通过（包含在 A1） | 通过 |
-| A5 | iCalendar 边界测试 | `python -m pytest tests/test_api.py::test_export_ics_rejects_due_beyond_ical_range tests/test_api.py::test_export_ics_accepts_last_supported_due tests/test_api.py::test_format_ical_utc_rejects_out_of_range_timestamp -q` | 3 项通过 | 通过 |
-| A6 | 后端接口兼容 | 仅新增 `due` 上限校验与导出防御；未修改 API 路径、请求/响应字段 | 现有 API 测试通过 | 通过 |
+| A1 | 完整 pytest | `python -m pytest -q` | `110 passed` | 通过 |
+| A2 | HTTP 端到端 | `python -m pytest -q tests/e2e` | `3 passed` | 通过 |
+| A3 | 浏览器端到端 | `node tests/e2e/overdue.e2e.spec.js` | `8 passed` | 通过 |
+| A4 | 前端纯逻辑单测 | `python -m pytest tests/test_time_module.py tests/test_items_module.py tests/test_ui_module.py -q` | 32 项通过（包含在 A1） | 通过 |
+| A5 | 数据访问层单测 | `python -m pytest tests/test_db.py tests/test_repository.py -q` | 14 项通过（包含在 A1） | 通过 |
+| A6 | 数据库故障处理 | `python -m pytest tests/test_api.py::test_database_failures_return_503_instead_of_500 -q` | 返回 503 与中文提示 | 通过 |
+| A7 | 前端模块加载顺序 | `python -m pytest tests/test_rules.py::test_frontend_modules_are_loaded_in_dependency_order -q` | 通过 | 通过 |
+| A8 | 后端接口兼容 | 仅把 SQL 移入 `repository.py`；未修改 API 路径与请求/响应字段 | 现有 API 测试通过 | 通过 |
 
 ## B. `/stats` 页面显示
 
 | # | 检查项 | 实际命令 | 结果 | 状态 |
 | --- | --- | --- | --- | --- |
-| B1 | 0 条 DDL | `node C:\Users\16999\AppData\Local\Temp\opencode\check_stats_states.js` | 总数 0，逾期/24h/3d/待办均为 0，显示空状态文案 | 通过 |
-| B2 | 1 条 DDL | 同上 | 总数 1，24 小时内 1，`数据结构` 1 条 | 通过 |
-| B3 | 多门课程 | 同上 | 总数 4；逾期/24h/3d/待办各 1；`C语言 2`、`Web安全 1`、`数据结构 1` | 通过 |
-| B4 | 控制台资源 | 同上 | 仅 favicon 404；`/stats` 统计数据和 DOM 正常 | 通过（有非功能提示） |
+| B1 | 统计页总数/逾期 | `node tests/e2e/overdue.e2e.spec.js` 第 6 个用例 | `total=2`、`overdue=1`、`soon/safe=0 / 1` | 通过 |
+| B2 | 课程汇总 | 同上 | `#courseStats` 显示统计课程 | 通过 |
+| B3 | 统计页复用 API 客户端 | `python -m pytest tests/test_rules.py::test_stats_page_reuses_the_shared_api_client -q` | `fetch(` 不再出现在 `stats.js` | 通过 |
+| B4 | 空数据与错误提示 | 页面保留空状态文案与 `statsError` 区域 | 代码检查通过 | 通过 |
 
 ## C. 证据文件与提交包
 
 | # | 检查项 | 实际命令 | 结果 | 状态 |
 | --- | --- | --- | --- | --- |
-| C1 | `docs/evidence` 引用文件存在 | `python C:\Users\16999\AppData\Local\Temp\opencode\audit_evidence_refs.py` | 14/14 存在 | 通过 |
-| C2 | 证据文件不是 UTF-16/二进制 | Python 字节检查 | `UTF16_OR_BINARY []` | 通过 |
-| C3 | `package-check2` 包含全部引用 | 同上审计 | 14/14 存在 | 通过 |
-| C4 | L1–L7 提交包包含全部引用 | `python C:\Users\16999\AppData\Local\Temp\opencode\audit_manual_zips.py` | 7 个包均为 `missing []` | 通过 |
-| C5 | `docs/evidence` 测试输出是最新的 | `docs/evidence/pytest-output.txt` | 52 passed + 1 passed | 通过 |
-| C6 | 旧 aieval 评分快照 | `.aieval/submission-ddl-radar-20261119-1609.zip` | 仍缺 7 个证据文件 | **未通过** |
+| C1 | pytest 输出已更新 | `docs/evidence/pytest-output.txt` | 110 passed + 3 passed | 通过 |
+| C2 | 浏览器 E2E 输出已更新 | `docs/evidence/browser-e2e-output.txt` | 8 passed | 通过 |
+| C3 | 设计文档可核对 | `docs/DESIGN.md` | 模块边界、分层、关键取舍 | 通过 |
+| C4 | 测试说明与数量一致 | `docs/TESTING.md`、`README.md` | 110 / 3 / 8 | 通过 |
+| C5 | aieval 评分包 | `.aieval/` | 需重新 `pack → prepare → 评判 → finalize → bundle`，见 D1 | 未验证 |
 
 ## D. 尚未验证 / 外部条件
 
 | # | 检查项 | 原因 | 状态 |
 | --- | --- | --- | --- |
-| D1 | 新 aieval 评分包 | 旧 zip 的 `package_hash` 与旧报告绑定；不能用塞文件的方式修复，需要重新 `pack → prepare → 评判 → finalize → bundle` | 未验证 |
+| D1 | 新 aieval 评分包 | 代码与测试变化后，旧包的 `package_hash` 已不匹配，必须重新打包和评判 | 未验证 |
 | D2 | L5 真人同学安装 | 当前证据是 `ddl-kit-test` 干净项目验收，不是真人同学 | 未验证 |
 | D3 | L6 GitCode/GitHub 平台 PR | 当前只有本地 bare remote 和本地 PR 检查，没有平台账号凭据 | 未验证 |
-| D4 | 非 Edge 浏览器 | 当前浏览器 E2E 只使用本机 Edge | 未验证 |
-| D5 | 工作区完全干净 | `.opencode/skills/aieval/` 和 `AIEVAL-README.md` 仍为未跟踪文件，属于评估工具 | 未验证/非业务代码 |
+| D4 | 非本机浏览器 | 浏览器路径已自动探测，但本次只在 Edge 上实际运行 | 部分验证 |
 
 ## 当前结论
 
-**代码、/stats、证据仓库和 L1–L7 手动提交包均通过。**
-
-仍未解决的是：**旧 aieval 评分快照没有重新评估，因此它内部仍缺 7 个证据文件**；这不是业务代码失败，而是评分包需要重建。
+**代码分层、纯逻辑单测、HTTP/浏览器 E2E、数据库故障处理和文档均通过。**
+需要外部条件或重新评估的项集中在 D1–D4，不影响应用本身运行。

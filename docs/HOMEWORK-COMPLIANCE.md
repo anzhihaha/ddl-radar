@@ -1,7 +1,7 @@
 # L1–L7 课后作业对照表
 
 > 依据：课程 PDF 的“课后作业 / 提交物”页面。  
-> 更新时间：2026-11-19。当前验证状态：`python -m pytest -q` → **52 passed**；`python -m pytest -q tests/e2e` → **1 passed**；`node tests/e2e/overdue.e2e.spec.js` → **E2E browser flow passed**。
+> 更新时间：2026-12-04。当前验证状态：`python -m pytest -q` → **110 passed**；`python -m pytest -q tests/e2e` → **3 passed**；`node tests/e2e/overdue.e2e.spec.js` → **8 passed**。
 
 ## L1 — Vibe Coding 是什么
 
@@ -21,7 +21,7 @@
 | 用 Plan agent 先计划后执行，升级为后端版本并要求测试 | `PLAN.md`、`DDL-Radar-实训2提交材料.docx`；FastAPI + SQLite + pytest | 完成 |
 | 至少一份规范文件，用 instructions 引入或按需读取，并验证遵守 | `RULES.md` + `opencode.json` 的 `instructions`；`tests/test_rules.py` 验证 R1/R3/R4 | 完成 |
 | 至少 3 次有意义的 git 提交 | `git log --oneline` 远超 3 次；见 `docs/evidence/git-log.txt` | 完成 |
-| 提交物：文件原文、AI 计划与修改意见、测试截图、git log | `DDL-Radar-实训2提交材料.docx`，测试截图已更新为 `screenshots/tests-45.png` | 完成（文档可重新导出） |
+| 提交物：文件原文、AI 计划与修改意见、测试截图、git log | `DDL-Radar-实训2提交材料.docx`；测试输出见 `docs/evidence/pytest-output.txt`、`docs/evidence/browser-e2e-output.txt` | 完成（文档可重新导出） |
 
 ## L3 — Skill 与 Subagent
 
