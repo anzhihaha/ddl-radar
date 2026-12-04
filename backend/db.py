@@ -35,6 +35,9 @@ def init_db(db_path: str | Path = DEFAULT_DB_PATH) -> None:
 def connect(db_path: str | Path = DEFAULT_DB_PATH) -> sqlite3.Connection:
     connection = sqlite3.connect(Path(db_path), timeout=5)
     connection.row_factory = sqlite3.Row
+    # Wait for an in-flight writer instead of failing immediately when the
+    # statistics page and a create request overlap.
+    connection.execute("PRAGMA busy_timeout = 5000")
     return connection
 
 
