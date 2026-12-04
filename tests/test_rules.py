@@ -9,10 +9,27 @@ RADAR_SOURCE = (ROOT / "web" / "radar.js").read_text(encoding="utf-8")
 CARDS_SOURCE = (ROOT / "web" / "cards.js").read_text(encoding="utf-8")
 EVENTS_SOURCE = (ROOT / "web" / "events.js").read_text(encoding="utf-8")
 API_SOURCE = (ROOT / "web" / "api.js").read_text(encoding="utf-8")
+TIME_SOURCE = (ROOT / "web" / "time.js").read_text(encoding="utf-8")
+ITEMS_SOURCE = (ROOT / "web" / "items.js").read_text(encoding="utf-8")
+UI_SOURCE = (ROOT / "web" / "ui.js").read_text(encoding="utf-8")
+TOAST_SOURCE = (ROOT / "web" / "toast.js").read_text(encoding="utf-8")
+STATS_SOURCE = (ROOT / "web" / "stats.js").read_text(encoding="utf-8")
 FRONTEND_SOURCE = "\n".join(
-    [APP_SOURCE, RADAR_SOURCE, CARDS_SOURCE, EVENTS_SOURCE, API_SOURCE]
+    [
+        APP_SOURCE,
+        RADAR_SOURCE,
+        CARDS_SOURCE,
+        EVENTS_SOURCE,
+        API_SOURCE,
+        TIME_SOURCE,
+        ITEMS_SOURCE,
+        UI_SOURCE,
+        TOAST_SOURCE,
+        STATS_SOURCE,
+    ]
 )
 INDEX_HTML = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+STATS_HTML = (ROOT / "web" / "stats.html").read_text(encoding="utf-8")
 OPENCODE_CONFIG = json.loads((ROOT / "opencode.json").read_text(encoding="utf-8"))
 
 
@@ -49,7 +66,7 @@ def test_user_controlled_text_is_not_written_with_innerhtml():
 
 def test_frontend_loads_and_deletes_through_api():
     """R3: mutations and reads use the backend endpoints."""
-    assert 'fetchDeadlines()' in APP_SOURCE
+    assert "fetchDeadlines()" in APP_SOURCE
     assert "createRemoteDeadline(" in APP_SOURCE
     assert "deleteRemoteDeadline(" in APP_SOURCE
     assert "persist(" not in APP_SOURCE
@@ -65,9 +82,10 @@ def test_frontend_loads_courses_through_api():
 
 def test_course_filter_is_combined_with_search_in_the_visible_items_pipeline():
     """Course filtering feeds the same list pipeline as keyword search."""
-    assert "const filteredByCourse = state.courseFilter" in APP_SOURCE
-    assert "sortedItems.filter((item) => matchesCourseFilter(item))" in APP_SOURCE
-    assert "filteredByOverdue.filter((item) => matchesSearch(item, tokens))" in APP_SOURCE
+    assert "if (courseFilter)" in ITEMS_SOURCE
+    assert "result.filter((item) => matchesCourseFilter(item, courseFilter))" in ITEMS_SOURCE
+    assert "result.filter((item) => matchesSearch(item, tokens))" in ITEMS_SOURCE
+    assert "filterItems(sortedItems" in APP_SOURCE
     assert 'ctx.els.courseFilter.addEventListener("change"' in EVENTS_SOURCE
     assert "function clearAllFilters(" in APP_SOURCE
 
@@ -77,11 +95,37 @@ def test_overdue_filter_is_wired_into_the_visible_items_pipeline():
     assert 'id="overdueFilter"' in INDEX_HTML
     assert 'aria-pressed="false"' in INDEX_HTML
     assert "overdueOnly: false" in APP_SOURCE
-    assert "matchesOverdueFilter(item, now)" in APP_SOURCE
-    assert "filteredByCourse.filter((item) => matchesOverdueFilter(item, now))" in APP_SOURCE
+    assert "matchesOverdueFilter(item, now, overdueOnly)" in ITEMS_SOURCE
+    assert "filterItems(sortedItems" in APP_SOURCE
     assert 'ctx.els.overdueFilter.addEventListener("click"' in EVENTS_SOURCE
     assert "state.overdueOnly = false" in APP_SOURCE
     assert "els.overdueFilter.disabled" in APP_SOURCE
+
+
+def test_frontend_modules_are_loaded_in_dependency_order():
+    """time/items/ui must load before the modules that consume them."""
+    order = [
+        "filters.js",
+        "api.js",
+        "time.js",
+        "items.js",
+        "ui.js",
+        "toast.js",
+        "radar.js",
+        "cards.js",
+        "events.js",
+        "app.js",
+    ]
+    positions = [INDEX_HTML.index(f'src="{name}') for name in order]
+    assert positions == sorted(positions)
+
+
+def test_stats_page_reuses_the_shared_api_client():
+    """The stats page must not keep its own fetch implementation."""
+    assert "fetchStats()" in STATS_SOURCE
+    assert "fetch(" not in STATS_SOURCE
+    assert 'src="api.js' in STATS_HTML
+    assert 'src="ui.js' in STATS_HTML
 
 
 def test_opencode_config_keeps_mcp_and_program_guard():
@@ -134,4 +178,3 @@ def test_context7_is_configured_as_a_remote_mcp_server():
     context7 = OPENCODE_CONFIG["mcp"]["context7"]
     assert context7["type"] == "remote"
     assert context7["url"] == "https://mcp.context7.com/mcp"
-

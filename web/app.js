@@ -8,8 +8,34 @@
     deleteRemoteDeadline,
   } = window.DDLRadarApi;
   const { normalizeSearch, matchesSearch } = window.DDLRadarFilters;
-  const DAY_MS = 24 * 60 * 60 * 1000;
-  const WEEKDAYS = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+  const {
+    getStatus,
+    describeDuration,
+    getRelativeLabel,
+    formatClock,
+    formatLongCountdown,
+    formatDateTimeLabel,
+    formatTodayLabel,
+    getDefaultDueValue,
+  } = window.DDLRadarTime;
+  const {
+    normalizeApiItem,
+    normalizeCourseSummaries,
+    deriveCourseSummaries,
+    getCanonicalCourseName: canonicalCourseName,
+    getSearchTokens: tokenizeSearch,
+    sortItems,
+    filterItems,
+    countUrgency,
+  } = window.DDLRadarItems;
+  const {
+    setText,
+    prefersReducedMotion,
+    isEditableTarget,
+    showFormError: showFieldError,
+    clearFormError: clearFieldError,
+  } = window.DDLRadarUi;
+  const { createToastController } = window.DDLRadarToast;
 
   const state = {
     items: [],
@@ -78,11 +104,19 @@
 
   let newlyAddedId = null;
   let pendingDelete = null;
-  let toastTimer = null;
   let lastTodayKey = "";
   let targetCardTimer = null;
   let courseSummaries = [];
   let courseSummariesRequestId = 0;
+
+  const toast = createToastController({
+    root: els.toast,
+    messageElement: els.toastMessage,
+    undoButton: els.undoButton,
+    onHide() {
+      pendingDelete = null;
+    },
+  });
 
   const radarContext = {
     els,
@@ -97,8 +131,6 @@
     describeDuration,
   };
   const cardsContext = {
-    pad2,
-    formatCardDate,
     getStatus,
     getRelativeLabel,
     setText,
@@ -180,7 +212,7 @@
       courseSummaries = normalizeCourseSummaries(await fetchCourses());
     } catch (error) {
       console.warn("DDL Radar: course list request failed; deriving locally.", error);
-      courseSummaries = deriveCourseSummaries();
+      courseSummaries = deriveCourseSummaries(state.items);
     }
     populateCourseFilter();
 
@@ -192,55 +224,6 @@
         tick();
       }
     });
-  }
-
-  function normalizeCourseSummaries(raw) {
-    if (!Array.isArray(raw)) {
-      return [];
-    }
-
-    const byKey = new Map();
-
-    for (const entry of raw) {
-      const name =
-        typeof entry === "string"
-          ? entry
-          : entry && typeof entry.name === "string"
-            ? entry.name
-            : "";
-      const count =
-        entry !== null &&
-        typeof entry === "object" &&
-        Number.isFinite(Number(entry.count))
-          ? Number(entry.count)
-          : 1;
-
-      if (!name || count <= 0) {
-        continue;
-      }
-
-      const key = normalizeSearch(name);
-      const existing = byKey.get(key);
-
-      if (existing) {
-        existing.count += count;
-      } else {
-        byKey.set(key, { name, count });
-      }
-    }
-
-    return [...byKey.values()].sort(
-      (a, b) => b.count - a.count || a.name.localeCompare(b.name, "zh-CN")
-    );
-  }
-
-  function deriveCourseSummaries() {
-    return normalizeCourseSummaries(
-      [...state.items].map((item) => ({
-        name: item.course || "未分类",
-        count: 1,
-      }))
-    );
   }
 
   async function refreshCourseSummaries() {
@@ -257,7 +240,7 @@
         return;
       }
       console.warn("DDL Radar: using locally derived course list.", error);
-      courseSummaries = deriveCourseSummaries();
+      courseSummaries = deriveCourseSummaries(state.items);
     }
 
     populateCourseFilter();
@@ -289,26 +272,6 @@
     els.courseFilter.disabled = courseSummaries.length === 0;
   }
 
-  function normalizeApiItem(raw) {
-    if (!raw || typeof raw !== "object") {
-      return null;
-    }
-
-    const due = Number(raw.due);
-    if (!Number.isFinite(due)) {
-      return null;
-    }
-
-    const createdAt = Number(raw.createdAt);
-    return {
-      id: String(raw.id),
-      title: String(raw.title || ""),
-      course: String(raw.course || "未分类"),
-      due,
-      createdAt: Number.isFinite(createdAt) ? createdAt : Date.now(),
-    };
-  }
-
   function setConnectionState(status) {
     const isLoading = status === "loading";
     const isOffline = status === "offline";
@@ -320,7 +283,6 @@
       isLoading ? "正在连接后端…" : isOffline ? "后端连接失败" : "后端已连接"
     );
   }
-
 
   async function handleAdd(event) {
     event.preventDefault();
@@ -356,7 +318,7 @@
       const created = normalizeApiItem(
         await createRemoteDeadline({
           title: title.slice(0, 100),
-          course: getCanonicalCourseName(course),
+          course: canonicalCourseName(state.items, course),
           due,
         })
       );
@@ -573,32 +535,17 @@
   }
 
   function getVisibleItems(now = Date.now()) {
-    const direction = state.sort === "asc" ? 1 : -1;
-    const sortedItems = [...state.items].sort((a, b) => {
-      const dueDifference = a.due - b.due;
-      if (dueDifference !== 0) {
-        return dueDifference * direction;
-      }
-      return a.createdAt - b.createdAt;
+    const sortedItems = sortItems(state.items, state.sort);
+    return filterItems(sortedItems, {
+      query: getSearchQuery(),
+      courseFilter: state.courseFilter,
+      overdueOnly: state.overdueOnly,
+      now,
     });
-
-    const filteredByCourse = state.courseFilter
-      ? sortedItems.filter((item) => matchesCourseFilter(item))
-      : sortedItems;
-    const filteredByOverdue = state.overdueOnly
-      ? filteredByCourse.filter((item) => matchesOverdueFilter(item, now))
-      : filteredByCourse;
-    const tokens = getSearchTokens();
-
-    if (tokens.length === 0) {
-      return filteredByOverdue;
-    }
-
-    return filteredByOverdue.filter((item) => matchesSearch(item, tokens));
   }
 
   function getSearchTokens() {
-    return normalizeSearch(getSearchQuery()).split(/\s+/).filter(Boolean);
+    return tokenizeSearch(getSearchQuery());
   }
 
   function matchesCourseFilter(item) {
@@ -664,7 +611,6 @@
     }
   }
 
-
   function updateCourseDatalist(groups) {
     const fragment = document.createDocumentFragment();
 
@@ -680,15 +626,6 @@
 
     els.courseOptions.replaceChildren(fragment);
   }
-
-  function getCanonicalCourseName(name) {
-    const key = normalizeSearch(name);
-    const existing = state.items.find(
-      (item) => normalizeSearch(item.course || "") === key
-    );
-    return existing ? existing.course : name;
-  }
-
 
   function locateDeadline(id) {
     let card = findDeadlineCard(id);
@@ -728,7 +665,6 @@
     }
     return null;
   }
-
 
   function tick() {
     const now = Date.now();
@@ -775,7 +711,7 @@
     setText(els.nextName, nextItem.title);
     setText(
       els.nextWhen,
-      `${nextItem.course || "未分类"} · 截止于 ${formatNextWhen(nextItem.due, now)}`
+      `${nextItem.course || "未分类"} · 截止于 ${formatDateTimeLabel(nextItem.due, now)}`
     );
 
     if (status === "overdue") {
@@ -804,32 +740,22 @@
   }
 
   function updateStats(now) {
-    let urgent = 0;
-    let overdue = 0;
+    const counts = countUrgency(state.items, now);
 
-    for (const item of state.items) {
-      const remaining = item.due - now;
-      if (remaining <= 0) {
-        overdue += 1;
-      } else if (remaining <= DAY_MS) {
-        urgent += 1;
-      }
-    }
-
-    setText(els.statOpen, String(state.items.length));
-    setText(els.statUrgent, String(urgent));
-    setText(els.statOverdue, String(overdue));
-    setText(els.overdueFilterCount, String(overdue));
-    els.overdueFilter.disabled = overdue === 0 && !state.overdueOnly;
+    setText(els.statOpen, String(counts.total));
+    setText(els.statUrgent, String(counts.critical));
+    setText(els.statOverdue, String(counts.overdue));
+    setText(els.overdueFilterCount, String(counts.overdue));
+    els.overdueFilter.disabled = counts.overdue === 0 && !state.overdueOnly;
     els.overdueFilter.setAttribute(
       "aria-pressed",
       String(state.overdueOnly)
     );
 
-    els.statUrgent.parentElement.dataset.active = String(urgent > 0);
-    els.statOverdue.parentElement.dataset.active = String(overdue > 0);
+    els.statUrgent.parentElement.dataset.active = String(counts.critical > 0);
+    els.statOverdue.parentElement.dataset.active = String(counts.overdue > 0);
 
-    const alertCount = urgent + overdue;
+    const alertCount = counts.critical + counts.overdue;
     const nextTitle = `${alertCount > 0 ? `(${alertCount}) ` : ""}DDL Radar · 截止日期雷达`;
     if (document.title !== nextTitle) {
       document.title = nextTitle;
@@ -845,98 +771,7 @@
     }
 
     lastTodayKey = key;
-    setText(
-      els.todayLabel,
-      `${date.getFullYear()}.${pad2(date.getMonth() + 1)}.${pad2(date.getDate())} / ${WEEKDAYS[date.getDay()]}`
-    );
-  }
-
-  function getStatus(due, now) {
-    const remaining = due - now;
-    if (remaining <= 0) {
-      return "overdue";
-    }
-    if (remaining <= DAY_MS) {
-      return "critical";
-    }
-    if (remaining <= 3 * DAY_MS) {
-      return "soon";
-    }
-    return "safe";
-  }
-
-  function getRelativeLabel(due, now, status) {
-    if (status === "overdue") {
-      const overdueFor = now - due;
-      return overdueFor < 60 * 1000
-        ? "刚刚逾期"
-        : `已逾期 ${describeDuration(overdueFor)}`;
-    }
-
-    const remaining = due - now;
-    if (remaining < 60 * 1000) {
-      return "只剩不到 1 分钟";
-    }
-
-    const duration = describeDuration(remaining);
-    return status === "critical" ? `只剩 ${duration}` : `还有 ${duration}`;
-  }
-
-  function describeDuration(milliseconds) {
-    const totalMinutes = Math.floor(milliseconds / (60 * 1000));
-
-    if (totalMinutes < 1) {
-      return "不到 1 分钟";
-    }
-
-    const days = Math.floor(totalMinutes / 1440);
-    const hours = Math.floor((totalMinutes % 1440) / 60);
-    const minutes = totalMinutes % 60;
-
-    if (days > 0) {
-      return `${days} 天${hours > 0 ? ` ${hours} 小时` : ""}`;
-    }
-
-    if (hours > 0) {
-      return `${hours} 小时${minutes > 0 ? ` ${minutes} 分` : ""}`;
-    }
-
-    return `${minutes} 分钟`;
-  }
-
-  function formatClock(milliseconds) {
-    const totalSeconds = Math.max(0, Math.floor(milliseconds / 1000));
-    const hours = Math.floor(totalSeconds / 3600);
-    const minutes = Math.floor((totalSeconds % 3600) / 60);
-    const seconds = totalSeconds % 60;
-    return `${pad2(hours)}:${pad2(minutes)}:${pad2(seconds)}`;
-  }
-
-  function formatLongCountdown(milliseconds) {
-    const totalMinutes = Math.max(0, Math.floor(milliseconds / (60 * 1000)));
-    const days = Math.floor(totalMinutes / 1440);
-    const hours = Math.floor((totalMinutes % 1440) / 60);
-    const minutes = totalMinutes % 60;
-    return `${days}天 ${pad2(hours)}:${pad2(minutes)}`;
-  }
-
-  function formatCardDate(timestamp, now) {
-    const date = new Date(timestamp);
-    const showYear = date.getFullYear() !== new Date(now).getFullYear();
-    return `${showYear ? `${date.getFullYear()}年` : ""}${date.getMonth() + 1}月${date.getDate()}日 ${WEEKDAYS[date.getDay()]} · ${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
-  }
-
-  function formatNextWhen(timestamp, now) {
-    const date = new Date(timestamp);
-    const showYear = date.getFullYear() !== new Date(now).getFullYear();
-    return `${showYear ? `${date.getFullYear()}年` : ""}${date.getMonth() + 1}月${date.getDate()}日 ${WEEKDAYS[date.getDay()]} · ${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
-  }
-
-  function getDefaultDueValue() {
-    const date = new Date();
-    date.setDate(date.getDate() + 1);
-    date.setHours(23, 59, 0, 0);
-    return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}T${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
+    setText(els.todayLabel, formatTodayLabel(now));
   }
 
   function focusComposer() {
@@ -950,80 +785,27 @@
     );
   }
 
-  function showToast(message, canUndo, duration) {
-    els.toastMessage.textContent = message;
-    els.undoButton.hidden = !canUndo;
-    els.undoButton.disabled = false;
-    els.toast.classList.add("is-visible");
-    els.toast.inert = false;
-
-    window.clearTimeout(toastTimer);
-    toastTimer = window.setTimeout(hideToast, duration);
-  }
-
   function showUndoToast(item) {
     pendingDelete = item;
     const shortTitle =
       item.title.length > 18 ? `${item.title.slice(0, 18)}…` : item.title;
-    showToast(`已删除「${shortTitle}」`, true, 6000);
+    toast.show(`已删除「${shortTitle}」`, { canUndo: true, duration: 6000 });
   }
 
   function showMessageToast(message) {
     pendingDelete = null;
-    showToast(message, false, 5000);
+    toast.show(message, { canUndo: false, duration: 5000 });
   }
 
   function hideToast() {
-    els.toast.classList.remove("is-visible");
-    els.toast.inert = true;
-    els.undoButton.hidden = true;
-    els.undoButton.disabled = false;
-    pendingDelete = null;
-    window.clearTimeout(toastTimer);
-    toastTimer = null;
+    toast.hide();
   }
 
   function showFormError(message, field) {
-    els.formError.textContent = message;
-    els.formError.classList.add("is-visible");
-    field.setAttribute("aria-invalid", "true");
-    field.focus();
+    showFieldError(els.formError, message, field);
   }
 
   function clearFormError() {
-    if (!els.formError.classList.contains("is-visible")) {
-      return;
-    }
-
-    els.formError.textContent = "";
-    els.formError.classList.remove("is-visible");
-    els.title.removeAttribute("aria-invalid");
-    els.course.removeAttribute("aria-invalid");
-    els.dueAt.removeAttribute("aria-invalid");
-  }
-
-  function setText(element, text) {
-    if (element && element.textContent !== text) {
-      element.textContent = text;
-    }
-  }
-
-  function pad2(value) {
-    return String(value).padStart(2, "0");
-  }
-
-  function prefersReducedMotion() {
-    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  }
-
-  function isEditableTarget(target) {
-    if (!(target instanceof Element)) {
-      return false;
-    }
-
-    return (
-      target.matches("input, textarea, select") ||
-      target.isContentEditable
-    );
+    clearFieldError(els.formError, [els.title, els.course, els.dueAt]);
   }
 })();

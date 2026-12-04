@@ -3,6 +3,7 @@
 (() => {
   const API_BASE = "/api/deadlines";
   const COURSES_API = "/api/courses";
+  const STATS_API = "/api/stats";
 
   async function requestJson(path, options = {}) {
     const headers = {
@@ -56,6 +57,10 @@
     return requestJson(COURSES_API, { cache: "no-store" });
   }
 
+  function fetchStats() {
+    return requestJson(STATS_API, { cache: "no-store" });
+  }
+
   function createRemoteDeadline(payload) {
     return requestJson(API_BASE, {
       method: "POST",
@@ -72,6 +77,7 @@
   window.DDLRadarApi = {
     fetchDeadlines,
     fetchCourses,
+    fetchStats,
     createRemoteDeadline,
     deleteRemoteDeadline,
   };

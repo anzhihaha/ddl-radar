@@ -1,7 +1,7 @@
 "use strict";
 
 (() => {
-  const WEEKDAYS = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+  const timeUtils = window.DDLRadarTime;
   const STATUSES = ["overdue", "critical", "soon", "safe"];
   const BADGE_LABELS = {
     overdue: "已逾期",
@@ -46,11 +46,11 @@
 
     const day = document.createElement("span");
     day.className = "date-day";
-    day.textContent = ctx.pad2(date.getDate());
+    day.textContent = timeUtils.pad2(date.getDate());
 
     const weekday = document.createElement("span");
     weekday.className = "date-weekday";
-    weekday.textContent = WEEKDAYS[date.getDay()];
+    weekday.textContent = timeUtils.WEEKDAYS[date.getDay()];
 
     dateChip.append(month, day, weekday);
 
@@ -85,7 +85,7 @@
     time.dateTime = date.toISOString();
     time.innerHTML = CLOCK_ICON;
     const timeText = document.createElement("span");
-    timeText.textContent = `${ctx.formatCardDate(item.due, now)} 截止`;
+    timeText.textContent = `${timeUtils.formatDateTimeLabel(item.due, now)} 截止`;
     time.appendChild(timeText);
 
     const relative = document.createElement("span");
