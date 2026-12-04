@@ -353,6 +353,55 @@ test("shows aggregated semester statistics on the stats page", async ({
   }
 });
 
+test("refreshes semester statistics from the button", async ({ page, base }) => {
+  const now = Date.now();
+  await postJson(base, {
+    title: "刷新-逾期",
+    course: "刷新课程",
+    due: now - 60_000,
+  });
+  await postJson(base, {
+    title: "刷新-待办",
+    course: "刷新课程",
+    due: now + 10 * 24 * 60 * 60 * 1000,
+  });
+
+  await page.goto(`${base}/stats`, { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(
+    () => document.querySelector("#statTotal")?.textContent === "2"
+  );
+
+  const button = page.locator("#statsRefresh");
+  if ((await button.getAttribute("aria-label")) !== "重新加载统计数据") {
+    throw new Error("refresh button is missing its aria-label");
+  }
+  if (!(await button.isVisible())) {
+    throw new Error("refresh button is not visible");
+  }
+
+  await postJson(base, {
+    title: "刷新-新增",
+    course: "刷新课程",
+    due: now + 20 * 24 * 60 * 60 * 1000,
+  });
+
+  await button.focus();
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(
+    () => document.querySelector("#statTotal")?.textContent === "3"
+  );
+
+  if ((await page.locator("#statOverdue").textContent()) !== "1") {
+    throw new Error("refresh changed the overdue count");
+  }
+  if (!(await page.locator("#courseStats").textContent()).includes("刷新课程")) {
+    throw new Error("refresh lost the course totals");
+  }
+  if (await page.locator("#statsRefreshError").isVisible()) {
+    throw new Error("refresh error should be cleared after success");
+  }
+});
+
 test("exports an iCalendar feed with one event per deadline", async ({ base }) => {
   await postJson(base, {
     title: "导出,任务",

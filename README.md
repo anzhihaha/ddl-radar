@@ -79,13 +79,13 @@ npm install
 node tests/e2e/overdue.e2e.spec.js
 ```
 
-当前 **135 项测试全部通过**（含 3 项 HTTP E2E），并额外提供 8 项浏览器端到端流程，覆盖：
+当前 **137 项测试全部通过**（含 3 项 HTTP E2E），并额外提供 9 项浏览器端到端流程，覆盖：
 
 - 健康检查、创建、列表、截止时间排序；
 - 课程列表 `/api/courses` 的大小写/空白合并、数量与排序；
 - 学期统计 `/api/stats` 的逾期/24h/3 天/待办分桶与课程汇总；
 - iCalendar 导出 `/api/export.ics` 的事件、转义和空数据状态；
-- 统计页 `/stats` 的静态服务；
+- 统计页 `/stats` 的静态服务与刷新按钮的成功/失败提示；
 - 课程与统计共享同一份课程聚合结果；
 - `tests/e2e/test_user_flow.py`：创建 → 列表 → 课程 → 统计 → ICS → 页面 → 删除；
 - 删除成功和 404；
@@ -133,6 +133,7 @@ ddl-radar/
 │  ├─ test_repository.py 数据访问层单元测试
 │  ├─ test_time_module.py / test_items_module.py / test_ui_module.py
 │  ├─ test_courses_module.py / test_dashboard_module.py
+│  ├─ test_stats_module.py          统计页成功/失败与刷新重试
 │  ├─ test_urgency_consistency.py  前后端紧急度边界一致性
 │  └─ e2e/
 │     ├─ test_user_flow.py     独立启动服务的 HTTP 端到端流程

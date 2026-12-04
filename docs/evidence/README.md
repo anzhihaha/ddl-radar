@@ -4,8 +4,8 @@
 
 | 文件 | 用途 |
 | --- | --- |
-| `pytest-output.txt` | `python -m pytest -q`（135 项）与 `python -m pytest -q tests/e2e`（3 项）的实际输出 |
-| `browser-e2e-output.txt` | `node tests/e2e/overdue.e2e.spec.js` 的 8 项浏览器用例实际输出 |
+| `pytest-output.txt` | `python -m pytest -q`（137 项）与 `python -m pytest -q tests/e2e`（3 项）的实际输出 |
+| `browser-e2e-output.txt` | `node tests/e2e/overdue.e2e.spec.js` 的 9 项浏览器用例实际输出 |
 | `git-log.txt` | 当前提交历史 |
 | `opencode-mcp-list.txt` | `opencode mcp list` 显示 context7 与 fetch 均 connected |
 | `l4-mcp-call.jsonl` | 2026-11-19 通过 fetch MCP 读取 `/api/courses` 的原始事件 |

@@ -9,6 +9,7 @@
 | 纯函数 / 单元 | `tests/test_items_module.py` | payload 归一化、排序、三滤镜组合、紧急度计数（Node VM） |
 | 纯函数 / 单元 | `tests/test_courses_module.py` | 课程大小写/空白合并、数量与名称排序、未分类、空输入、canonical 名称（Node VM） |
 | DOM 读数 / 单元 | `tests/test_dashboard_module.py` | 空列表 STANDBY、逾期文案、统计数字、今日标签按天缓存（Node VM + DOM stub） |
+| 统计页 / 单元 | `tests/test_stats_module.py` | 成功渲染、失败提示、刷新重试后清除错误（Node VM + DOM stub） |
 | 跨端一致性 | `tests/test_urgency_consistency.py` | `items.countUrgency` 与 `repository.semester_stats` 在 0 / 24h / 3d 边界上分类一致 |
 | DOM 工具 / 单元 | `tests/test_ui_module.py` | `setText`、表单错误、可编辑目标判断（Node VM + DOM stub） |
 | 数据访问 / 单元 | `tests/test_db.py` | schema、索引、WAL / busy_timeout、并发写入、CHECK 约束 |
@@ -17,13 +18,13 @@
 | 模块契约 | `tests/test_modules.py` | `radar.js` / `cards.js` / `events.js` 的导出与接线，以及 `dashboard.js` 接线 |
 | 功能 / 集成 | `tests/test_api.py` | FastAPI TestClient + 临时 SQLite：增删查、422/404、课程聚合、统计、ICS、503、XSS 原样存储 |
 | HTTP 端到端 | `tests/e2e/test_user_flow.py` | 真实 uvicorn：创建 → 列表 → 课程 → 统计 → ICS → 页面 → 删除；课程合并；422/404 |
-| 浏览器端到端 | `tests/e2e/overdue.e2e.spec.js` | 8 个独立用例：添加、XSS、组合筛选、排序、删除撤销、统计页、ICS 导出、表单校验恢复 |
+| 浏览器端到端 | `tests/e2e/overdue.e2e.spec.js` | 9 个独立用例：添加、XSS、组合筛选、排序、删除撤销、统计页、统计刷新、ICS 导出、表单校验恢复 |
 
 ## 数量
 
-- `python -m pytest -q`：**135 passed**
+- `python -m pytest -q`：**137 passed**
 - `python -m pytest -q tests/e2e`：**3 passed**
-- `node tests/e2e/overdue.e2e.spec.js`：**8 passed**
+- `node tests/e2e/overdue.e2e.spec.js`：**9 passed**
 
 ## 常用命令
 

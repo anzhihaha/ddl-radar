@@ -5,6 +5,7 @@ ok - filters by overdue state, course and keyword together
 ok - sorts by due time and toggles the direction
 ok - deletes a deadline and restores it with undo
 ok - shows aggregated semester statistics on the stats page
+ok - refreshes semester statistics from the button
 ok - exports an iCalendar feed with one event per deadline
 ok - recovers from a form validation error
-E2E browser suite passed (8 tests)
+E2E browser suite passed (9 tests)

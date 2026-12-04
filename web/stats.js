@@ -6,6 +6,19 @@
 
   const $ = (id) => document.querySelector(`#${id}`);
 
+  function setError(element, message, inline = false) {
+    if (!element) {
+      return;
+    }
+
+    element.textContent = message;
+    element.classList.toggle("is-visible", Boolean(message));
+
+    if (inline) {
+      element.hidden = !message;
+    }
+  }
+
   function setBar(id, value, total) {
     const element = $(id);
     if (!element) {
@@ -45,9 +58,7 @@
     container.replaceChildren(fragment);
   }
 
-  async function loadStats() {
-    const error = $("statsError");
-
+  async function loadStats(errorElement = $("statsError")) {
     try {
       const stats = await fetchStats();
       setText($("statTotal"), String(stats.total));
@@ -62,14 +73,45 @@
       setBar("barSoon", stats.soon, stats.total);
       setBar("barSafe", stats.safe, stats.total);
 
-      error.textContent = "";
-      error.classList.remove("is-visible");
+      setError($("statsError"), "");
+      setError($("statsRefreshError"), "", true);
     } catch (exception) {
       console.error("DDL Radar stats: load failed.", exception);
-      error.textContent = `无法加载统计：${exception.message}`;
-      error.classList.add("is-visible");
+      setError(
+        errorElement,
+        `无法加载统计：${exception.message}`,
+        errorElement === $("statsRefreshError")
+      );
     }
   }
 
-  loadStats();
+  function bindRefresh() {
+    const button = $("statsRefresh");
+    if (!button) {
+      return;
+    }
+
+    button.addEventListener("click", () => {
+      button.disabled = true;
+      loadStats($("statsRefreshError")).finally(() => {
+        button.disabled = false;
+      });
+    });
+  }
+
+  function start() {
+    bindRefresh();
+    loadStats();
+  }
+
+  window.DDLRadarStats = {
+    loadStats,
+    bindRefresh,
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", start);
+  } else {
+    start();
+  }
 })();

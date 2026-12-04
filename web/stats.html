@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#f2efe6">
   <title>学期统计 · DDL Radar</title>
-  <link rel="stylesheet" href="/styles.css?v=20261204-iter2">
+  <link rel="stylesheet" href="/styles.css?v=20261204-iter3">
 </head>
 <body class="stats-page">
   <div class="page-shell">
@@ -90,6 +90,13 @@
       </section>
 
       <div class="stats-actions">
+        <button
+          class="stats-action stats-refresh"
+          id="statsRefresh"
+          type="button"
+          aria-label="重新加载统计数据"
+        >刷新</button>
+        <span class="stats-refresh-error" id="statsRefreshError" role="status" hidden></span>
         <a class="stats-action" href="/api/export.ics">导出到日历 ↓</a>
         <a class="stats-action" href="/">返回雷达 ↑</a>
       </div>
@@ -104,8 +111,8 @@
     </footer>
   </div>
 
-  <script src="api.js?v=20261204-iter2"></script>
-  <script src="ui.js?v=20261204-iter2"></script>
-  <script src="stats.js?v=20261204-iter2"></script>
+  <script src="api.js?v=20261204-iter3"></script>
+  <script src="ui.js?v=20261204-iter3"></script>
+  <script src="stats.js?v=20261204-iter3"></script>
 </body>
 </html>

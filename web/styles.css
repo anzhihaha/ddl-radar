@@ -3022,6 +3022,26 @@ svg {
       border-color: var(--accent);
       transform: translateY(-1px);
     }
+    .stats-action:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .stats-refresh {
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .stats-refresh:disabled {
+      opacity: .55;
+      cursor: default;
+    }
+    .stats-refresh-error {
+      align-self: center;
+      color: var(--red, #a2392c);
+      font-size: 11px;
+    }
+    .stats-refresh-error[hidden] {
+      display: none;
+    }
     .stats-error {
       min-height: 22px;
       margin: 16px 0;
