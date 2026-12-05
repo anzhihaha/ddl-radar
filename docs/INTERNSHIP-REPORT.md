@@ -16,7 +16,7 @@
 
 本项目以“学生同时管理多门课程截止日期”为真实场景，开发了 DDL Radar。应用把每门课程映射为雷达图的一个扇区，把截止时间映射为圆点到圆心的距离，并用同心环表示 24 小时、3 天、7 天和 14 天。项目从单页 localStorage 版本开始，逐步升级为 FastAPI + SQLite 前后端应用，增加课程筛选、只看逾期、学期统计、iCalendar 导出和可分享的 AI 开发配置。
 
-开发过程使用 OpenCode 与 DeepSeek 模型辅助，采用测试驱动开发、代码审查、端到端验证和可分享 Skill/Agent/MCP/Plugin 机制。最终项目当前包含 155 项 pytest 测试、3 项 HTTP E2E 和 9 项浏览器 E2E；最近一次 AI 评估得分为 **85.2/100**。
+开发过程使用 OpenCode 与 DeepSeek 模型辅助，采用测试驱动开发、代码审查、端到端验证和可分享 Skill/Agent/MCP/Plugin 机制。最终项目当前包含 155 项 pytest 测试、3 项 HTTP E2E 和 9 项浏览器 E2E；最近一次 AI 评估得分为 **85.4/100**。
 
 **关键词：** Vibe Coding；FastAPI；SQLite；TDD；OpenCode；AI 评估
 
@@ -190,26 +190,26 @@ python -m pytest -q tests/e2e
 
 ### 4.1 最新评分
 
-最近一次完整评估为 **aieval run 013**：
+最近一次完整评估为 **aieval run 014**：
 
 | 项目 | 结果 |
 | --- | ---: |
-| 总分 | **85.2 / 100** |
-| 不含答辩 | 85.0 |
+| 总分 | **85.4 / 100** |
+| 不含答辩 | 85.3 |
 | 答辩 | 27 / 30 |
 | 置信度 | 高 |
 
 | 维度 | 分数 |
 | --- | ---: |
-| 工作量 | 72.5 |
-| Vibe Coding 技能 | 83.4 |
-| 软件开发质量 | 94.0 |
-| 产品完成度与规模 | 90.5 |
-| 主导与理解 | 87.4 |
+| 工作量 | 72.8 |
+| Vibe Coding 技能 | 84.2 |
+| 软件开发质量 | 91.0 |
+| 产品完成度与规模 | 93.3 |
+| 主导与理解 | 89.0 |
 
 ### 4.2 评分变化
 
-从早期 **63.3** 提升到 **85.2**，主要改进包括：
+从早期 **63.3** 提升到 **85.4**，主要改进包括：
 
 - 模块拆分为 filters/time/items/courses/dashboard/radar/cards/events 等；
 - 增加前端模块测试、HTTP E2E 和浏览器 E2E；
@@ -228,7 +228,7 @@ python -m pytest -q tests/e2e
 4. 补真实同学安装和 GitCode/GitHub 平台 PR 证据；
 5. 进一步拆分 app.js 和统一前端模块风格。
 
-完整报告：`.aieval/runs/013/report.md`
+完整报告：`.aieval/runs/014/report.md`
 
 ---
 
@@ -271,5 +271,5 @@ node tests/e2e/overdue.e2e.spec.js
 - `docs/DESIGN.md`、`PLAN.md`、`docs/TESTING.md`
 - `docs/superpowers/`
 - `docs/evidence/`
-- `.aieval/runs/013/report.md`
+- `.aieval/runs/014/report.md`
 - `DDL-Radar-实习报告.docx` / `.pdf`
