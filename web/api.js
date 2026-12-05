@@ -4,6 +4,9 @@
   const API_BASE = "/api/deadlines";
   const COURSES_API = "/api/courses";
   const STATS_API = "/api/stats";
+  const STATUS_MESSAGES = {
+    503: "服务暂时不可用，请稍后重试",
+  };
 
   async function requestJson(path, options = {}) {
     const headers = {
@@ -24,17 +27,20 @@
     }
 
     if (!response.ok) {
-      let message = `请求失败（${response.status}）`;
+      let message =
+        STATUS_MESSAGES[response.status] || `请求失败（${response.status}）`;
 
-      try {
-        const body = await response.json();
-        if (typeof body.detail === "string") {
-          message = body.detail;
-        } else if (Array.isArray(body.detail)) {
-          message = "提交内容不合法，请检查标题、课程和截止时间。";
+      if (!STATUS_MESSAGES[response.status]) {
+        try {
+          const body = await response.json();
+          if (typeof body.detail === "string") {
+            message = body.detail;
+          } else if (Array.isArray(body.detail)) {
+            message = "提交内容不合法，请检查标题、课程和截止时间。";
+          }
+        } catch (error) {
+          // Keep the status-based fallback when the response is not JSON.
         }
-      } catch (error) {
-        // Keep the status-based fallback when the response is not JSON.
       }
 
       const apiError = new Error(message);

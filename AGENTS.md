@@ -28,10 +28,12 @@ web/
   items.js      payload normalisation, sort/filter/urgency pipeline
   courses.js    course summary aggregation and canonical course names
   ui.js         setText, form errors, motion and editable-target helpers
+  toast.js      toast visibility, timer, and undo-button controller
   dashboard.js  next-card, stats and today readouts
   radar.js      radar rendering and geometry helpers
   cards.js      deadline card rendering and status styling
   events.js     form, filter, delete, and keyboard event wiring
+  empty-state.js filtered empty-state copy lookup
   stats.html    semester statistics page
   stats.js      statistics page script
 tests/
@@ -42,6 +44,10 @@ tests/
   test_repository.py data-access layer tests
   test_time_module.py / test_items_module.py / test_ui_module.py
   test_courses_module.py / test_dashboard_module.py / test_stats_module.py
+  test_empty_state_module.py empty-state copy matrix
+  test_api_module.py frontend API client 503 mapping
+  test_toast_module.py toast controller behaviour
+  test_modules.py module exports and radar geometry
   test_urgency_consistency.py frontend/backend urgency boundary parity
   e2e/
     test_user_flow.py      HTTP end-to-end flow
@@ -51,6 +57,10 @@ tests/
   agents/code-reviewer.md       read-only review subagent
 data/           runtime SQLite database (ignored)
 ```
+
+Frontend load order in `index.html`:
+`filters.js` → `api.js` → `time.js` → `courses.js` → `items.js` → `ui.js` → `toast.js` → `dashboard.js` → `radar.js` → `cards.js` → `events.js` → `empty-state.js` → `app.js`.
+The stats page loads `api.js` → `ui.js` → `stats.js`.
 
 MCP setup lives in `opencode.json`; its Python dependency is pinned in
 `requirements-mcp.txt`.
@@ -98,7 +108,7 @@ git log --oneline
 
 - The app opens at `/` and the API is available under `/api`.
 - Create, list, and delete deadlines work after a page reload.
-- `python -m pytest -q` is green (currently 137 tests).
+- `python -m pytest -q` is green (currently 155 tests).
 - The browser console has no uncaught errors.
 - No user input is rendered as raw HTML; the browser E2E suite covers an XSS title.
 - Database failures return 503 with a readable message instead of a bare 500.

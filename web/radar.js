@@ -7,11 +7,17 @@
   const RADAR_VIEWBOX = 400;
   const RADAR_COURSE_LABEL_RADIUS_PX = 184;
   const RADAR_RINGS = [
-    { key: "24h", label: "24 小时", fraction: 0.32 },
-    { key: "3d", label: "3 天", fraction: 0.56 },
-    { key: "7d", label: "7 天", fraction: 0.78 },
-    { key: "14d", label: "14 天", fraction: 1 },
+    { key: "24h", label: "24 小时", days: 1, fraction: 0.32 },
+    { key: "3d", label: "3 天", days: 3, fraction: 0.56 },
+    { key: "7d", label: "7 天", days: 7, fraction: 0.78 },
+    { key: "14d", label: "14 天", days: 14, fraction: 1 },
   ];
+  const RADAR_RADIUS_FRACTIONS = {
+    min: 0.07,
+    max: RADAR_RINGS[RADAR_RINGS.length - 1].fraction,
+    overdueCap: 0.17,
+    overdueStep: 0.035,
+  };
   const COURSE_PALETTE = [
     "#b6492a",
     "#39757b",
@@ -101,7 +107,7 @@
         const inset = Math.min(0.012, sectorAngle * 0.06);
 
         sectorFills.push(
-          `<path d="${describeSector(start + inset, end - inset, RADAR_RADIUS)}" fill="${group.color}" fill-opacity="0.05"/>`
+          `<path d="${arcPath(start + inset, end - inset, RADAR_RADIUS, { closeToCenter: true })}" fill="${group.color}" fill-opacity="0.05"/>`
         );
 
         const boundary = radarPoint(RADAR_RADIUS, start);
@@ -109,7 +115,7 @@
           `<line class="radar-sector-line" x1="${RADAR_CENTER}" y1="${RADAR_CENTER}" x2="${boundary.x.toFixed(2)}" y2="${boundary.y.toFixed(2)}"/>`
         );
         sectorEdges.push(
-          `<path class="radar-sector-edge" d="${describeArc(start + inset, end - inset, RADAR_RADIUS - 1.5)}" stroke="${group.color}"/>`
+          `<path class="radar-sector-edge" d="${arcPath(start + inset, end - inset, RADAR_RADIUS - 1.5)}" stroke="${group.color}"/>`
         );
       });
     }
@@ -324,26 +330,50 @@
   function getRadarRadiusFraction(item, now, itemIndex) {
     const remaining = item.due - now;
 
-    if (remaining <= 0) {
-      return Math.min(0.17, 0.07 + (itemIndex % 3) * 0.035);
+    if (remaining === 0) {
+      return 0;
+    }
+
+    if (remaining < 0) {
+      return Math.min(
+        RADAR_RADIUS_FRACTIONS.overdueCap,
+        RADAR_RADIUS_FRACTIONS.min +
+          (itemIndex % 3) * RADAR_RADIUS_FRACTIONS.overdueStep
+      );
     }
 
     const days = remaining / ctx.DAY_MS;
-    let fraction;
+    let bandIndex = -1;
 
-    if (days <= 1) {
-      fraction = Math.max(0.07, days * 0.32);
-    } else if (days <= 3) {
-      fraction = 0.32 + ((days - 1) / 2) * 0.24;
-    } else if (days <= 7) {
-      fraction = 0.56 + ((days - 3) / 4) * 0.22;
-    } else if (days <= 14) {
-      fraction = 0.78 + ((days - 7) / 7) * 0.22;
-    } else {
-      fraction = 0.985;
+    for (let index = 0; index < RADAR_RINGS.length; index += 1) {
+      if (days <= RADAR_RINGS[index].days) {
+        bandIndex = index;
+        break;
+      }
     }
 
-    return Math.min(0.985, Math.max(0.07, fraction));
+    if (bandIndex === -1) {
+      return RADAR_RADIUS_FRACTIONS.max;
+    }
+
+    const upper = RADAR_RINGS[bandIndex];
+    const lower = bandIndex > 0 ? RADAR_RINGS[bandIndex - 1] : null;
+    const lowerDays = lower ? lower.days : 0;
+    const lowerFraction = lower ? lower.fraction : 0;
+
+    if (days >= upper.days) {
+      return Math.min(RADAR_RADIUS_FRACTIONS.max, upper.fraction);
+    }
+
+    const fraction =
+      lowerFraction +
+      ((days - lowerDays) / (upper.days - lowerDays)) *
+        (upper.fraction - lowerFraction);
+
+    return Math.min(
+      RADAR_RADIUS_FRACTIONS.max,
+      Math.max(RADAR_RADIUS_FRACTIONS.min, fraction)
+    );
   }
 
   function applyRadarDotStatus(dot, item, now) {
@@ -356,27 +386,32 @@
       }
     }
 
-    dot.setAttribute(
-      "aria-label",
-      `${item.course || "未分类"}，${item.title}，${getRadarTimeLabel(item, now)}`
-    );
+    const label = `${item.course || "未分类"}，${item.title}，${getRadarTimeLabel(
+      item,
+      now,
+      ctx.describeDuration
+    )}`;
+
+    if (dot.getAttribute("aria-label") !== label) {
+      dot.setAttribute("aria-label", label);
+    }
   }
 
-  function getRadarTimeLabel(item, now) {
+  function getRadarTimeLabel(item, now, describeDuration) {
     const remaining = item.due - now;
 
     if (remaining <= 0) {
       const overdueFor = now - item.due;
       return overdueFor < 60 * 1000
         ? "刚刚逾期"
-        : `已逾期 ${ctx.describeDuration(overdueFor)}`;
+        : `已逾期 ${describeDuration(overdueFor)}`;
     }
 
     if (remaining < 60 * 1000) {
       return "剩不到 1 分钟";
     }
 
-    return `剩 ${ctx.describeDuration(remaining)}`;
+    return `剩 ${describeDuration(remaining)}`;
   }
 
   function showRadarReadout(item, group) {
@@ -385,7 +420,10 @@
     ctx.els.radarReadoutDot.style.setProperty("--course-color", group.color);
     ctx.setText(ctx.els.radarReadoutCourse, group.name);
     ctx.setText(ctx.els.radarReadoutTitle, item.title);
-    ctx.setText(ctx.els.radarReadoutTime, getRadarTimeLabel(item, Date.now()));
+    ctx.setText(
+      ctx.els.radarReadoutTime,
+      getRadarTimeLabel(item, Date.now(), ctx.describeDuration)
+    );
   }
 
   function resetRadarReadout() {
@@ -413,7 +451,10 @@
       return;
     }
 
-    ctx.setText(ctx.els.radarReadoutTime, getRadarTimeLabel(item, now));
+    ctx.setText(
+      ctx.els.radarReadoutTime,
+      getRadarTimeLabel(item, now, ctx.describeDuration)
+    );
   }
 
   function updateRadarSummary(now) {
@@ -438,31 +479,37 @@
     };
   }
 
-  function describeSector(startAngle, endAngle, radius) {
+  function arcPath(
+    startAngle,
+    endAngle,
+    radius,
+    { closeToCenter = false } = {}
+  ) {
     const start = radarPoint(radius, startAngle);
     const end = radarPoint(radius, endAngle);
     const largeArc = endAngle - startAngle > Math.PI ? 1 : 0;
-    return `M ${RADAR_CENTER} ${RADAR_CENTER} L ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${radius} ${radius} 0 ${largeArc} 1 ${end.x.toFixed(2)} ${end.y.toFixed(2)} Z`;
-  }
+    const move = closeToCenter
+      ? `M ${RADAR_CENTER} ${RADAR_CENTER} L ${start.x.toFixed(2)} ${start.y.toFixed(2)}`
+      : `M ${start.x.toFixed(2)} ${start.y.toFixed(2)}`;
+    const close = closeToCenter ? " Z" : "";
 
-  function describeArc(startAngle, endAngle, radius) {
-    const start = radarPoint(radius, startAngle);
-    const end = radarPoint(radius, endAngle);
-    const largeArc = endAngle - startAngle > Math.PI ? 1 : 0;
-    return `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${radius} ${radius} 0 ${largeArc} 1 ${end.x.toFixed(2)} ${end.y.toFixed(2)}`;
+    return `${move} A ${radius} ${radius} 0 ${largeArc} 1 ${end.x.toFixed(2)} ${end.y.toFixed(2)}${close}`;
   }
 
   window.DDLRadarRadar = {
     setContext,
     COURSE_PALETTE,
+    RADAR_RINGS,
+    RADAR_RADIUS_FRACTIONS,
     getCourseGroups,
     renderRadar,
     updateRadarSummary,
     refreshRadarReadout,
     applyRadarDotStatus,
+    getRadarRadiusFraction,
+    getRadarTimeLabel,
     radarPoint,
-    describeSector,
-    describeArc,
+    arcPath,
     resolveRadarDotOverlaps,
   };
 })();

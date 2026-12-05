@@ -1,6 +1,6 @@
 # DDL Radar 设计与架构说明
 
-更新时间：2026-12-04  
+更新时间：2026-12-05
 范围：从 v0 静态页面升级到 FastAPI + SQLite 之后的前端模块化、后端分层与测试策略。
 
 本文记录**模块边界、关键取舍和替代方案**，方便后续维护者（或 AI 工具）在不破坏现有约定的前提下继续迭代。
@@ -18,8 +18,9 @@
 ```text
 ┌───────────────────────────── 浏览器（同源） ─────────────────────────────┐
 │ index.html / stats.html                                                   │
-│   filters.js  time.js  courses.js  items.js  ui.js  api.js                │
-│   dashboard.js  radar.js  cards.js  events.js  app.js  stats.js           │
+│   filters.js  api.js  time.js  courses.js  items.js  ui.js  toast.js      │
+│   dashboard.js  radar.js  cards.js  events.js  empty-state.js  app.js     │
+│   stats.html: api.js  ui.js  stats.js                                     │
 │                     │ fetch(JSON)                                         │
 └─────────────────────┼─────────────────────────────────────────────────────┘
                       ▼
@@ -45,12 +46,14 @@
 | `web/courses.js` | 课程汇总与 canonical 课程名 | `filters.js` |
 | `web/dashboard.js` | 下一 DDL、统计数字与今日标签读数 | 由 `app.js` 注入上下文 |
 | `web/ui.js` | `setText`、表单错误、减少动画偏好、可编辑目标判断 | DOM |
-| `web/api.js` | JSON 请求封装、错误消息、`fetchStats` | `fetch` |
+| `web/toast.js` | Toast 显示、计时、撤销按钮与可见状态 | DOM、`window` 定时器 |
+| `web/api.js` | JSON 请求封装、错误消息、503 统一提示、`fetchStats` | `fetch` |
 | `web/radar.js` | 课程扇区几何、圆点布局与雷达 DOM | `time.js` 常量 |
 | `web/cards.js` | 单张 DDL 卡片渲染与状态样式 | `time.js` |
 | `web/events.js` | 表单、筛选、删除、键盘事件接线 | 由 `app.js` 注入上下文 |
+| `web/empty-state.js` | 筛选空状态的键值文案表与重置文案 | 无（纯查表） |
 | `web/app.js` | 状态、编排、渲染调度、删除撤销 | 以上模块 |
-| `web/stats.js` | 统计页渲染 | `api.js`、`ui.js` |
+| `web/stats.js` | 统计页渲染、百分比与刷新控制 | `api.js`、`ui.js` |
 
 设计原则：
 
@@ -95,14 +98,14 @@
 
 - 备选 A：保留单文件 `app.js`，靠注释分区。
 - 备选 B：按“纯函数 / 视图 / 事件”拆模块。
-- 选择：B。`time.js`、`courses.js`、`items.js`、`dashboard.js`、`ui.js` 负责可复用逻辑，`app.js` 只保留状态与编排。
+- 选择：B。`time.js`、`courses.js`、`items.js`、`dashboard.js`、`ui.js`、`toast.js`、`empty-state.js` 负责可复用逻辑，`app.js` 只保留状态与编排。
 - 理由：这些逻辑是测试重点，拆出来后可以用 Node VM 在没有浏览器的情况下验证；同时把 `stats.js` 从“自己写 fetch + 自己写 setText”改为复用 `api.js` / `ui.js`，消除重复实现。
 
 ### 5.5 错误处理：统一 503，而不是让异常冒泡
 
 - 备选 A：让 SQLite 异常直接 500，前端显示“请求失败（500）”。
 - 备选 B：捕获 `sqlite3.Error`，返回 503 与可读提示。
-- 选择：B。前端 `api.js` 会把 `detail` 透出为中文提示。
+- 选择：B。`api.js` 将 503 统一映射为“服务暂时不可用，请稍后重试”；其他状态优先透出后端 `detail`。
 - 理由：数据库暂时不可用是可恢复状态，503 语义正确，也便于测试断言。
 
 ## 6. 关键数据流
@@ -119,7 +122,8 @@
 
 - `create_app(db_path)` 注入临时数据库，测试之间互不影响。
 - `repository.py` / `db.py` 可脱离 HTTP 直接用 sqlite3 测试。
-- 前端纯逻辑模块可在 Node `vm` 中加载，用 `assert` 验证边界。
+- 前端纯逻辑模块可在 Node `vm` 中加载，用 `assert` 验证边界；`empty-state.js` 的文案矩阵、`stats.js` 的百分比/刷新状态、`api.js` 的 503 映射和 `radar.js` 的几何函数都有独立单测。
+- `api.js` 的单测通过 `fetch` stub 模拟 503 和非 503 响应，不依赖真实后端。
 - 浏览器 E2E 每个用例使用独立数据库与独立 uvicorn 进程，浏览器路径自动探测（Edge → Chrome → Chromium），不写死某一台机器。
 - HTTP E2E 通过真实端口验证“创建 → 列表 → 课程 → 统计 → ICS → 页面 → 删除”。
 

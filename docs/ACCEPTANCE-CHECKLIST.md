@@ -1,7 +1,7 @@
 # 本次变更验收清单
 
-更新时间：2026-12-04
-范围：前端模块化（time / items / courses / dashboard / ui）、`stats.js` 复用 API 客户端、后端 repository 分层、数据库故障 503、单元与浏览器 E2E 扩充、设计与测试文档。
+更新时间：2026-12-05
+范围：前端模块化（time / items / courses / dashboard / ui / toast / empty-state）、`stats.js` 复用 API 客户端、后端 repository 分层、数据库故障 503、单元与浏览器 E2E 扩充、设计与测试文档。
 
 状态说明：
 
@@ -13,10 +13,10 @@
 
 | # | 检查项 | 实际命令 | 结果 | 状态 |
 | --- | --- | --- | --- | --- |
-| A1 | 完整 pytest | `python -m pytest -q` | `137 passed` | 通过 |
+| A1 | 完整 pytest | `python -m pytest -q` | `155 passed` | 通过 |
 | A2 | HTTP 端到端 | `python -m pytest -q tests/e2e` | `3 passed` | 通过 |
 | A3 | 浏览器端到端 | `node tests/e2e/overdue.e2e.spec.js` | `9 passed` | 通过 |
-| A4 | 前端纯逻辑单测 | `python -m pytest tests/test_time_module.py tests/test_items_module.py tests/test_courses_module.py tests/test_dashboard_module.py tests/test_stats_module.py tests/test_ui_module.py -q` | 47 项通过（包含在 A1） | 通过 |
+| A4 | 前端纯逻辑单测 | `python -m pytest tests/test_time_module.py tests/test_items_module.py tests/test_courses_module.py tests/test_dashboard_module.py tests/test_stats_module.py tests/test_ui_module.py tests/test_empty_state_module.py tests/test_api_module.py tests/test_toast_module.py tests/test_modules.py -q` | 74 项通过（包含在 A1） | 通过 |
 | A5 | 数据访问层单测 | `python -m pytest tests/test_db.py tests/test_repository.py -q` | 14 项通过（包含在 A1） | 通过 |
 | A6 | 数据库故障处理 | `python -m pytest tests/test_api.py::test_database_failures_return_503_instead_of_500 -q` | 返回 503 与中文提示 | 通过 |
 | A7 | 前端模块加载顺序 | `python -m pytest tests/test_rules.py::test_frontend_modules_are_loaded_in_dependency_order -q` | 通过 | 通过 |
@@ -35,10 +35,10 @@
 
 | # | 检查项 | 实际命令 | 结果 | 状态 |
 | --- | --- | --- | --- | --- |
-| C1 | pytest 输出已更新 | `docs/evidence/pytest-output.txt` | 137 passed + 3 passed | 通过 |
-| C2 | 浏览器 E2E 输出已更新 | `docs/evidence/browser-e2e-output.txt` | 8 passed | 通过 |
+| C1 | pytest 输出已更新 | `docs/evidence/pytest-output.txt` | 155 passed + 3 passed | 通过 |
+| C2 | 浏览器 E2E 输出已更新 | `docs/evidence/browser-e2e-output.txt` | 9 passed | 通过 |
 | C3 | 设计文档可核对 | `docs/DESIGN.md` | 模块边界、分层、关键取舍 | 通过 |
-| C4 | 测试说明与数量一致 | `docs/TESTING.md`、`README.md` | 137 / 3 / 9 | 通过 |
+| C4 | 测试说明与数量一致 | `docs/TESTING.md`、`README.md` | 155 / 3 / 9 | 通过 |
 | C5 | aieval 评分包 | `.aieval/` | 需重新 `pack → prepare → 评判 → finalize → bundle`，见 D1 | 未验证 |
 
 ## D. 尚未验证 / 外部条件

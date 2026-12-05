@@ -79,13 +79,15 @@ npm install
 node tests/e2e/overdue.e2e.spec.js
 ```
 
-当前 **137 项测试全部通过**（含 3 项 HTTP E2E），并额外提供 9 项浏览器端到端流程，覆盖：
+当前 **155 项测试全部通过**（含 3 项 HTTP E2E），并额外提供 9 项浏览器端到端流程，覆盖：
 
 - 健康检查、创建、列表、截止时间排序；
 - 课程列表 `/api/courses` 的大小写/空白合并、数量与排序；
 - 学期统计 `/api/stats` 的逾期/24h/3 天/待办分桶与课程汇总；
 - iCalendar 导出 `/api/export.ics` 的事件、转义和空数据状态；
-- 统计页 `/stats` 的静态服务与刷新按钮的成功/失败提示；
+- 统计页 `/stats` 的静态服务、刷新按钮 busy 状态与成功/失败提示；
+- 筛选空状态 7 种组合的标题、正文与清除按钮文案；
+- 前端 API 客户端对 503 的统一中文提示；
 - 课程与统计共享同一份课程聚合结果；
 - `tests/e2e/test_user_flow.py`：创建 → 列表 → 课程 → 统计 → ICS → 页面 → 删除；
 - 删除成功和 404；
@@ -119,10 +121,12 @@ ddl-radar/
 │  ├─ courses.js     课程汇总与 canonical 课程名
 │  ├─ items.js       数据归一化、排序、筛选与紧急度计数
 │  ├─ ui.js          setText、表单错误等 DOM 工具
+│  ├─ toast.js       Toast 显示、计时与撤销按钮控制
 │  ├─ dashboard.js   下一 DDL、统计与今日标签读数
 │  ├─ radar.js       课程雷达渲染与几何计算
 │  ├─ cards.js       DDL 卡片渲染与状态样式
 │  ├─ events.js      表单、筛选、删除与键盘事件接线
+│  ├─ empty-state.js 筛选空状态的键值文案表
 │  ├─ styles.css
 │  └─ app.js         前端状态、总调度与时间更新
 ├─ tests/
@@ -133,11 +137,15 @@ ddl-radar/
 │  ├─ test_repository.py 数据访问层单元测试
 │  ├─ test_time_module.py / test_items_module.py / test_ui_module.py
 │  ├─ test_courses_module.py / test_dashboard_module.py
-│  ├─ test_stats_module.py          统计页成功/失败与刷新重试
+│  ├─ test_stats_module.py          统计页渲染、刷新 busy 与重试
+│  ├─ test_empty_state_module.py    筛选空状态文案查表与重置
+│  ├─ test_api_module.py            前端 API 客户端 503 映射
+│  ├─ test_toast_module.py          Toast 显示、隐藏与撤销控制
+│  ├─ test_modules.py               模块导出与雷达几何契约
 │  ├─ test_urgency_consistency.py  前后端紧急度边界一致性
 │  └─ e2e/
 │     ├─ test_user_flow.py     独立启动服务的 HTTP 端到端流程
-│     └─ overdue.e2e.spec.js   8 项 Playwright 浏览器流程与 XSS 检查
+│     └─ overdue.e2e.spec.js   9 项 Playwright 浏览器流程与 XSS 检查
 ├─ docs/
 │  ├─ DESIGN.md       模块边界、分层与关键取舍
 │  ├─ HOMEWORK-COMPLIANCE.md

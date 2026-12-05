@@ -8,6 +8,7 @@
     deleteRemoteDeadline,
   } = window.DDLRadarApi;
   const { normalizeSearch, matchesSearch } = window.DDLRadarFilters;
+  const { getEmptyStateCopy } = window.DDLRadarEmptyState;
   const {
     getStatus,
     describeDuration,
@@ -40,6 +41,15 @@
     clearFormError: clearFieldError,
   } = window.DDLRadarUi;
   const { createToastController } = window.DDLRadarToast;
+  const {
+    getCourseGroups,
+    renderRadar,
+    updateRadarSummary,
+    refreshRadarReadout,
+    applyRadarDotStatus,
+  } = window.DDLRadarRadar;
+  const { createCard, applyCardStatus } = window.DDLRadarCards;
+  const { bindEvents } = window.DDLRadarEvents;
 
   const state = {
     items: [],
@@ -175,38 +185,6 @@
     isEditableTarget,
   };
 
-  function getCourseGroups(items) {
-    return window.DDLRadarRadar.getCourseGroups(items);
-  }
-
-  function renderRadar(groups, now) {
-    return window.DDLRadarRadar.renderRadar(groups, now);
-  }
-
-  function updateRadarSummary(now) {
-    return window.DDLRadarRadar.updateRadarSummary(now);
-  }
-
-  function refreshRadarReadout(now) {
-    return window.DDLRadarRadar.refreshRadarReadout(now);
-  }
-
-  function applyRadarDotStatus(dot, item, now) {
-    return window.DDLRadarRadar.applyRadarDotStatus(dot, item, now);
-  }
-
-  function createCard(item, now, courseMeta) {
-    return window.DDLRadarCards.createCard(item, now, courseMeta);
-  }
-
-  function applyCardStatus(card, item, now) {
-    return window.DDLRadarCards.applyCardStatus(card, item, now);
-  }
-
-  function bindEvents() {
-    return window.DDLRadarEvents.bindEvents(eventsContext);
-  }
-
   window.DDLRadarRadar.setContext(radarContext);
   window.DDLRadarCards.setContext(cardsContext);
   window.DDLRadarDashboard.setContext(dashboardContext);
@@ -221,7 +199,7 @@
 
   async function init() {
     els.dueAt.value = getDefaultDueValue();
-    bindEvents();
+    bindEvents(eventsContext);
     els.toast.inert = true;
     els.undoButton.hidden = true;
     setConnectionState("loading");
@@ -464,6 +442,10 @@
   }
 
   function render() {
+    renderChrome(renderList());
+  }
+
+  function renderList() {
     const now = Date.now();
     const query = getSearchQuery();
     const courseFilter = state.courseFilter;
@@ -496,53 +478,29 @@
     els.searchEmptyState.hidden = !noMatches;
 
     if (noMatches) {
-      if (overdueOnly && courseFilter && query) {
-        setText(els.searchEmptyHeading, "没有找到匹配的 DDL");
-        setText(
-          els.searchEmptyText,
-          `课程「${courseFilter}」中没有包含「${query}」且已逾期的 DDL。`
-        );
-      } else if (overdueOnly && courseFilter) {
-        setText(els.searchEmptyHeading, "这门课没有已逾期的 DDL");
-        setText(
-          els.searchEmptyText,
-          `课程「${courseFilter}」下还没有已逾期的 DDL。`
-        );
-      } else if (overdueOnly && query) {
-        setText(els.searchEmptyHeading, "没有找到已逾期的 DDL");
-        setText(els.searchEmptyText, `没有包含「${query}」且已逾期的 DDL。`);
-      } else if (overdueOnly) {
-        setText(els.searchEmptyHeading, "目前没有已逾期的 DDL");
-        setText(els.searchEmptyText, "所有 DDL 都还在截止时间之内。");
-      } else if (courseFilter && query) {
-        setText(els.searchEmptyHeading, "没有找到匹配的 DDL");
-        setText(
-          els.searchEmptyText,
-          `课程「${courseFilter}」中没有包含「${query}」的 DDL。`
-        );
-      } else if (courseFilter) {
-        setText(els.searchEmptyHeading, "这门课暂时没有 DDL");
-        setText(els.searchEmptyText, `课程「${courseFilter}」下还没有 DDL。`);
-      } else {
-        setText(els.searchEmptyHeading, "没有找到匹配的 DDL");
-        setText(
-          els.searchEmptyText,
-          `没有找到包含「${query}」的 DDL 或课程。换个关键词，或清空搜索。`
-        );
-      }
-      setText(
-        els.searchEmptyClear,
-        overdueOnly || courseFilter ? "清除全部筛选" : "清空搜索"
-      );
+      const copy = getEmptyStateCopy({ overdueOnly, courseFilter, query });
+      setText(els.searchEmptyHeading, copy.heading);
+      setText(els.searchEmptyText, copy.text);
+      setText(els.searchEmptyClear, copy.clearLabel);
     } else {
-      setText(els.searchEmptyHeading, "没有找到匹配的 DDL");
-      setText(els.searchEmptyText, "");
+      const copy = getEmptyStateCopy({
+        overdueOnly: false,
+        courseFilter: "",
+        query: "",
+      });
+      setText(els.searchEmptyHeading, copy.heading);
+      setText(els.searchEmptyText, copy.text);
     }
 
     els.listCount.textContent =
       hasActiveFilter && hasItems
         ? `${visibleItems.length} / ${state.items.length} 个目标`
         : `${state.items.length} 个目标`;
+
+    return { now, courseGroups, visibleItems };
+  }
+
+  function renderChrome({ now, courseGroups, visibleItems }) {
     els.sortButton.disabled = visibleItems.length < 2;
     els.sortButton.classList.toggle("is-desc", state.sort === "desc");
     const sortVisibleLabel =

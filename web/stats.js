@@ -1,10 +1,15 @@
 "use strict";
 
 (() => {
-  const { fetchStats } = window.DDLRadarApi;
-  const { setText } = window.DDLRadarUi;
+  const api = window.DDLRadarApi || {};
+  const ui = window.DDLRadarUi || {};
+  const { fetchStats } = api;
+  const { setText } = ui;
 
   const $ = (id) => document.querySelector(`#${id}`);
+  let booted = false;
+  let refreshBound = false;
+  let loadSequence = 0;
 
   function setError(element, message, inline = false) {
     if (!element) {
@@ -19,14 +24,21 @@
     }
   }
 
+  function computeBarPercent(value, total) {
+    if (!(total > 0)) {
+      return 0;
+    }
+
+    return Math.min(100, Math.max(0, (value / total) * 100));
+  }
+
   function setBar(id, value, total) {
     const element = $(id);
     if (!element) {
       return;
     }
 
-    const percent = total > 0 ? Math.min(100, (value / total) * 100) : 0;
-    element.style.width = `${percent}%`;
+    element.style.width = `${computeBarPercent(value, total)}%`;
     setText($(`${id}Value`), String(value));
   }
 
@@ -59,8 +71,18 @@
   }
 
   async function loadStats(errorElement = $("statsError")) {
+    const sequence = ++loadSequence;
+
     try {
+      if (typeof fetchStats !== "function") {
+        throw new Error("统计接口未就绪");
+      }
+
       const stats = await fetchStats();
+      if (sequence !== loadSequence) {
+        return;
+      }
+
       setText($("statTotal"), String(stats.total));
       setText($("statOverdue"), String(stats.overdue));
       setText($("statCritical"), String(stats.critical));
@@ -76,30 +98,58 @@
       setError($("statsError"), "");
       setError($("statsRefreshError"), "", true);
     } catch (exception) {
+      if (sequence !== loadSequence) {
+        return;
+      }
+
       console.error("DDL Radar stats: load failed.", exception);
+      const isRefresh = errorElement === $("statsRefreshError");
+      const message = exception && exception.message
+        ? exception.message
+        : "未知错误";
+      const retryHint = isRefresh
+        ? "可再次点击“刷新”重试。"
+        : "请点击“刷新”重试。";
+
       setError(
         errorElement,
-        `无法加载统计：${exception.message}`,
-        errorElement === $("statsRefreshError")
+        `无法加载统计：${message}。${retryHint}`,
+        isRefresh
       );
     }
   }
 
   function bindRefresh() {
     const button = $("statsRefresh");
-    if (!button) {
+    if (!button || refreshBound) {
       return;
     }
 
+    refreshBound = true;
     button.addEventListener("click", () => {
+      if (button.disabled) {
+        return;
+      }
+
+      const idleLabel = button.textContent;
       button.disabled = true;
+      button.setAttribute("aria-busy", "true");
+      button.textContent = "刷新中…";
+      setError($("statsError"), "");
       loadStats($("statsRefreshError")).finally(() => {
         button.disabled = false;
+        button.setAttribute("aria-busy", "false");
+        button.textContent = idleLabel;
       });
     });
   }
 
-  function start() {
+  function boot() {
+    if (booted) {
+      return;
+    }
+
+    booted = true;
     bindRefresh();
     loadStats();
   }
@@ -107,11 +157,12 @@
   window.DDLRadarStats = {
     loadStats,
     bindRefresh,
+    computeBarPercent,
   };
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", start);
+    document.addEventListener("DOMContentLoaded", boot, { once: true });
   } else {
-    start();
+    boot();
   }
 })();

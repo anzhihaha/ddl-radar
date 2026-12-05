@@ -16,6 +16,7 @@ UI_SOURCE = (ROOT / "web" / "ui.js").read_text(encoding="utf-8")
 TOAST_SOURCE = (ROOT / "web" / "toast.js").read_text(encoding="utf-8")
 DASHBOARD_SOURCE = (ROOT / "web" / "dashboard.js").read_text(encoding="utf-8")
 STATS_SOURCE = (ROOT / "web" / "stats.js").read_text(encoding="utf-8")
+EMPTY_STATE_SOURCE = (ROOT / "web" / "empty-state.js").read_text(encoding="utf-8")
 FRONTEND_SOURCE = "\n".join(
     [
         APP_SOURCE,
@@ -30,6 +31,7 @@ FRONTEND_SOURCE = "\n".join(
         TOAST_SOURCE,
         DASHBOARD_SOURCE,
         STATS_SOURCE,
+        EMPTY_STATE_SOURCE,
     ]
 )
 INDEX_HTML = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
@@ -120,6 +122,7 @@ def test_frontend_modules_are_loaded_in_dependency_order():
         "radar.js",
         "cards.js",
         "events.js",
+        "empty-state.js",
         "app.js",
     ]
     positions = [INDEX_HTML.index(f'src="{name}') for name in order]

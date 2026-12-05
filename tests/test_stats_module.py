@@ -22,6 +22,7 @@ function makeNode(id) {
     className: '',
     style: {},
     dataset: {},
+    attributes: {},
     children: [],
     handlers: {},
     classList: {
@@ -38,6 +39,12 @@ function makeNode(id) {
           classes.delete(name);
         }
       },
+    },
+    setAttribute(name, value) { this.attributes[name] = String(value); },
+    getAttribute(name) {
+      return Object.prototype.hasOwnProperty.call(this.attributes, name)
+        ? this.attributes[name]
+        : null;
     },
     append(...children) { this.children.push(...children); },
     appendChild(child) { this.children.push(child); },
@@ -160,6 +167,145 @@ def test_stats_success_renders_counts_and_clears_errors() -> None:
           throw new Error('refresh error should not be visible');
         }
         console.log('stats success ok');
+        """
+    )
+
+
+def test_compute_bar_percent_covers_zero_one_half_over_total_and_negative() -> None:
+    run_stats(
+        """
+        const cases = [
+          ['zero', 0, 4, 0],
+          ['one', 1, 4, 25],
+          ['half', 2, 4, 50],
+          ['over total', 5, 4, 100],
+          ['negative', -1, 4, 0],
+          ['zero total', 1, 0, 0],
+        ];
+
+        for (const [label, value, total, expected] of cases) {
+          const actual = statsApi.computeBarPercent(value, total);
+          if (actual !== expected) {
+            throw new Error(label + ': ' + actual);
+          }
+        }
+        console.log('bar percent ok');
+        """
+    )
+
+
+def test_stats_boot_runs_only_once_after_dom_ready() -> None:
+    run_stats(
+        """
+        let calls = 0;
+        fetchStats = async () => {
+          calls += 1;
+          return {
+            total: 0, overdue: 0, critical: 0, soon: 0, safe: 0, by_course: [],
+          };
+        };
+
+        const start = document.listeners.DOMContentLoaded;
+        if (typeof start !== 'function') {
+          throw new Error('DOMContentLoaded listener missing');
+        }
+        start();
+        start();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        if (calls !== 1) {
+          throw new Error('expected one stats request, got ' + calls);
+        }
+        if (document.querySelector('#statTotal').textContent !== '0') {
+          throw new Error('total ' + document.querySelector('#statTotal').textContent);
+        }
+        console.log('boot once ok');
+        """
+    )
+
+
+def test_initial_failure_shows_retry_and_button_recovers() -> None:
+    run_stats(
+        """
+        fetchStats = async () => { throw new Error('后端挂了'); };
+
+        const start = document.listeners.DOMContentLoaded;
+        start();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        const error = document.querySelector('#statsError');
+        const button = document.querySelector('#statsRefresh');
+        if (!error.textContent.includes('后端挂了')) {
+          throw new Error('initial error text ' + error.textContent);
+        }
+        if (!error.textContent.includes('刷新')) {
+          throw new Error('initial error should suggest a retry');
+        }
+        if (!error.classList.contains('is-visible')) {
+          throw new Error('initial error class missing');
+        }
+        if (button.disabled !== false) {
+          throw new Error('refresh button should stay clickable after failure');
+        }
+
+        fetchStats = async () => ({
+          total: 2, overdue: 0, critical: 0, soon: 0, safe: 2, by_course: [],
+        });
+        button.click();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        if (document.querySelector('#statTotal').textContent !== '2') {
+          throw new Error('retry total ' + document.querySelector('#statTotal').textContent);
+        }
+        if (error.textContent !== '') {
+          throw new Error('initial error should clear after retry, got ' + error.textContent);
+        }
+        if (button.disabled !== false) {
+          throw new Error('refresh button should be re-enabled after retry');
+        }
+        console.log('initial retry ok');
+        """
+    )
+
+
+def test_refresh_button_shows_busy_state_while_loading() -> None:
+    run_stats(
+        """
+        let resolveFetch;
+        fetchStats = () => new Promise((resolve) => {
+          resolveFetch = resolve;
+        });
+
+        statsApi.bindRefresh();
+        const button = document.querySelector('#statsRefresh');
+        button.textContent = '刷新';
+        button.click();
+
+        if (button.disabled !== true) {
+          throw new Error('button should be disabled during refresh');
+        }
+        if (button.attributes['aria-busy'] !== 'true') {
+          throw new Error('aria-busy ' + button.attributes['aria-busy']);
+        }
+        if (button.textContent !== '刷新中…') {
+          throw new Error('busy label ' + button.textContent);
+        }
+
+        resolveFetch({
+          total: 0, overdue: 0, critical: 0, soon: 0, safe: 0, by_course: [],
+        });
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        if (button.disabled !== false) {
+          throw new Error('button should be enabled after refresh');
+        }
+        if (button.attributes['aria-busy'] !== 'false') {
+          throw new Error('aria-busy after refresh ' + button.attributes['aria-busy']);
+        }
+        if (button.textContent !== '刷新') {
+          throw new Error('restored label ' + button.textContent);
+        }
+        console.log('refresh busy ok');
         """
     )
 
