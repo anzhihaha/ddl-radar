@@ -153,7 +153,13 @@ ddl-radar/
 │  └─ evidence/       提交用证据
 ├─ .opencode/
 │  ├─ skills/add-feature/SKILL.md   新增功能流程 Skill
+│  ├─ plugins/guard.ts             危险命令与 .env 兜底插件
 │  └─ agents/code-reviewer.md       只读代码审查子代理
+├─ .agents/skills/                  superpowers 技能（作品周期证据）
+├─ skills-lock.json                 superpowers 版本锁
+├─ docs/superpowers/                需求、计划、调试、审查、验证、收尾
+├─ DDL-Radar-实习报告.docx / .pdf   期末实习报告
+├─ report.md                        AI 评估报告快照
 ├─ scripts/pr-check.ps1             本地 PR 检查
 ├─ .github/workflows/ci.yml         平台流水线定义
 ├─ AGENTS.md        项目记忆文件
@@ -173,6 +179,7 @@ ddl-radar/
 - 首页页脚提供“学期统计”和“导出到日历”两个入口；统计页和 `.ics` 都从 SQLite 实时读取。
 - 后端是任务数据的唯一来源，前端不再使用 localStorage 保存任务。
 - 新增功能流程由 `.opencode/skills/add-feature/SKILL.md` 驱动；代码审查由 `.opencode/agents/code-reviewer.md` 完成。
+- 期末 course project 使用 `obra/superpowers` 的 7 个技能，生命周期产出在 `docs/superpowers/`；项目插件在 `.opencode/plugins/guard.ts`。
 - MCP 使用 `mcp-server-fetch`；危险删除命令和 `.env` 编辑由 `opencode.json` 的权限规则程序级拒绝。
 - L7 的第三方 docx Skill 已归档到仓库外 `C:\Users\16999\ddl-tools\docx-skill`，并安装到全局配置 `C:\Users\16999\.config\opencode\skills\docx`；这样既保留当前可用性，也避免把整套 OOXML Schema 混入应用源码。
 - 数据库和生成的 Word/PDF/ZIP 等产物不提交到 Git。

@@ -54,7 +54,9 @@ tests/
     overdue.e2e.spec.js    9 browser cases (auto-detected browser) and XSS check
 .opencode/
   skills/add-feature/SKILL.md   reusable feature workflow
+  plugins/guard.ts              program-level dangerous-command fallback
   agents/code-reviewer.md       read-only review subagent
+.agents/skills/                 installed superpowers lifecycle skills
 data/           runtime SQLite database (ignored)
 ```
 
