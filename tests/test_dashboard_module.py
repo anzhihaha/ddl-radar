@@ -221,7 +221,7 @@ def test_soon_and_safe_next_card_copy() -> None:
     )
 
 
-def test_stats_numbers_and_document_title() -> None:
+def test_stats_numbers_title_prefixes_and_missing_elements() -> None:
     run_dashboard(
         """
         const now = 10 * 86400000;
@@ -231,36 +231,82 @@ def test_stats_numbers_and_document_title() -> None:
           { id: 'soon', title: 'c', course: 'x', due: now + 2 * 86400000 },
           { id: 'safe', title: 'd', course: 'x', due: now + 10 * 86400000 },
         ];
-        const { ctx, els } = makeCtx(items);
-        dashboard.setContext(ctx);
+
+        const titleCases = [
+          [{ critical: 0, overdue: 0 }, 'DDL Radar · 截止日期雷达'],
+          [{ critical: 1, overdue: 0 }, '(1) DDL Radar · 截止日期雷达'],
+          [{ critical: 2, overdue: 1 }, '(3) DDL Radar · 截止日期雷达'],
+        ];
+        for (const [counts, expected] of titleCases) {
+          const actual = dashboard.getRadarTitle(counts);
+          if (actual !== expected) {
+            throw new Error('title case ' + actual);
+          }
+        }
+
+        const full = makeCtx(items);
+        dashboard.setContext(full.ctx);
         dashboard.updateStats(now);
 
-        if (els.statOpen.textContent !== '4') {
-          throw new Error('open ' + els.statOpen.textContent);
+        if (full.els.statOpen.textContent !== '4') {
+          throw new Error('open ' + full.els.statOpen.textContent);
         }
-        if (els.statUrgent.textContent !== '1') {
-          throw new Error('urgent ' + els.statUrgent.textContent);
+        if (full.els.statUrgent.textContent !== '1') {
+          throw new Error('urgent ' + full.els.statUrgent.textContent);
         }
-        if (els.statOverdue.textContent !== '1') {
-          throw new Error('overdue ' + els.statOverdue.textContent);
+        if (full.els.statOverdue.textContent !== '1') {
+          throw new Error('overdue ' + full.els.statOverdue.textContent);
         }
-        if (els.overdueFilterCount.textContent !== '1') {
-          throw new Error('filter count ' + els.overdueFilterCount.textContent);
+        if (full.els.overdueFilterCount.textContent !== '1') {
+          throw new Error('filter count ' + full.els.overdueFilterCount.textContent);
         }
-        if (els.overdueFilter.disabled !== false) {
+        if (full.els.overdueFilter.disabled !== false) {
           throw new Error('overdue filter should stay enabled');
         }
-        if (els.overdueFilter.attributes['aria-pressed'] !== 'false') {
-          throw new Error('aria-pressed ' + els.overdueFilter.attributes['aria-pressed']);
+        if (full.els.overdueFilter.attributes['aria-pressed'] !== 'false') {
+          throw new Error('aria-pressed ' + full.els.overdueFilter.attributes['aria-pressed']);
         }
-        if (els.statUrgent.parentElement.dataset.active !== 'true') {
+        if (full.els.statUrgent.parentElement.dataset.active !== 'true') {
           throw new Error('urgent active missing');
         }
-        if (els.statOverdue.parentElement.dataset.active !== 'true') {
+        if (full.els.statOverdue.parentElement.dataset.active !== 'true') {
           throw new Error('overdue active missing');
         }
         if (document.title !== '(2) DDL Radar · 截止日期雷达') {
           throw new Error('title ' + document.title);
+        }
+
+        const noAlerts = makeCtx([
+          { id: 'safe', title: 'd', course: 'x', due: now + 10 * 86400000 },
+        ]);
+        dashboard.setContext(noAlerts.ctx);
+        dashboard.updateStats(now);
+        if (document.title !== 'DDL Radar · 截止日期雷达') {
+          throw new Error('zero-alert title ' + document.title);
+        }
+        if (noAlerts.els.overdueFilter.disabled !== true) {
+          throw new Error('zero-alert filter should be disabled');
+        }
+
+        const oneAlert = makeCtx([
+          { id: 'critical', title: 'b', course: 'x', due: now + 60 * 60 * 1000 },
+        ]);
+        dashboard.setContext(oneAlert.ctx);
+        dashboard.updateStats(now);
+        if (document.title !== '(1) DDL Radar · 截止日期雷达') {
+          throw new Error('one-alert title ' + document.title);
+        }
+
+        const missing = makeCtx(items);
+        delete missing.els.overdueFilterCount;
+        delete missing.els.overdueFilter;
+        dashboard.setContext(missing.ctx);
+        dashboard.updateStats(now);
+        if (missing.els.statOverdue.textContent !== '1') {
+          throw new Error('missing-element stats ' + missing.els.statOverdue.textContent);
+        }
+        if (document.title !== '(2) DDL Radar · 截止日期雷达') {
+          throw new Error('missing-element title ' + document.title);
         }
         console.log('stats ok');
         """

@@ -75,26 +75,45 @@
     setText(els.signalText, status === "soon" ? "临近" : "扫描中");
   }
 
+  function getRadarTitle(counts) {
+    const alertCount = counts.critical + counts.overdue;
+    return `${alertCount > 0 ? `(${alertCount}) ` : ""}DDL Radar · 截止日期雷达`;
+  }
+
+  function setParentActive(element, active) {
+    if (element && element.parentElement) {
+      element.parentElement.dataset.active = String(active);
+    }
+  }
+
   function updateStats(now) {
     const { els, state, countUrgency, setText, setTitle } = ctx;
     const counts = countUrgency(state.items, now);
 
-    setText(els.statOpen, String(counts.total));
-    setText(els.statUrgent, String(counts.critical));
-    setText(els.statOverdue, String(counts.overdue));
-    setText(els.overdueFilterCount, String(counts.overdue));
-    els.overdueFilter.disabled = counts.overdue === 0 && !state.overdueOnly;
-    els.overdueFilter.setAttribute(
-      "aria-pressed",
-      String(state.overdueOnly)
-    );
+    if (els.statOpen) {
+      setText(els.statOpen, String(counts.total));
+    }
+    if (els.statUrgent) {
+      setText(els.statUrgent, String(counts.critical));
+    }
+    if (els.statOverdue) {
+      setText(els.statOverdue, String(counts.overdue));
+    }
+    if (els.overdueFilterCount) {
+      setText(els.overdueFilterCount, String(counts.overdue));
+    }
+    if (els.overdueFilter) {
+      els.overdueFilter.disabled = counts.overdue === 0 && !state.overdueOnly;
+      els.overdueFilter.setAttribute(
+        "aria-pressed",
+        String(state.overdueOnly)
+      );
+    }
 
-    els.statUrgent.parentElement.dataset.active = String(counts.critical > 0);
-    els.statOverdue.parentElement.dataset.active = String(counts.overdue > 0);
+    setParentActive(els.statUrgent, counts.critical > 0);
+    setParentActive(els.statOverdue, counts.overdue > 0);
 
-    const alertCount = counts.critical + counts.overdue;
-    const nextTitle = `${alertCount > 0 ? `(${alertCount}) ` : ""}DDL Radar · 截止日期雷达`;
-    setTitle(nextTitle);
+    setTitle(getRadarTitle(counts));
   }
 
   function updateToday(now) {
@@ -115,5 +134,6 @@
     updateNextCard,
     updateStats,
     updateToday,
+    getRadarTitle,
   };
 })();
