@@ -1,7 +1,7 @@
 # L1–L7 课后作业对照表
 
 > 依据：课程 PDF 的“课后作业 / 提交物”页面。  
-> 更新时间：2026-12-05。当前验证状态：`python -m pytest -q` → **155 passed**；`python -m pytest -q tests/e2e` → **3 passed**；`node tests/e2e/overdue.e2e.spec.js` → **9 passed**。
+> 更新时间：2026-12-06。当前验证状态：`python -m pytest -q` → **155 passed**；`python -m pytest -q tests/e2e` → **3 passed**；`node tests/e2e/overdue.e2e.spec.js` → **9 passed**。
 
 ## L1 — Vibe Coding 是什么
 
@@ -46,7 +46,7 @@
 | 作业要求 | 当前实现 / 证据 | 状态 |
 | --- | --- | --- |
 | 配置整理成可分享工具包（git 仓库 + 安装说明） | `C:\Users\16999\ddl-dev-kit`；README 安装路径已修正；`opencode.json` 已同步当前 MCP/permission 配置 | 完成 |
-| 请同学安装并触发 Skill | `C:\Users\16999\ddl-kit-test` 按 README 复制安装，27 passed；`screenshots/l5-kit-install.png`；`docs/evidence/l5-kit-install-trigger.jsonl` 显示首条工具调用为 `skill:add-feature`；这是干净项目验收环境，不是真人同学 | 已有证据（非真人） |
+| 请同学安装并触发 Skill | 最新的 `C:\Users\16999\ddl-kit-final` 按 README 复制安装，`python -m pytest -q` → **155 passed**；2026-12-06 build 会话自动调用 `skill:add-feature`，见 `artifacts/l5-final-trigger-build.jsonl`；旧证据为 `screenshots/l5-kit-install.png`、`docs/evidence/l5-kit-install-trigger.jsonl`。这是干净项目验收环境，不是真人同学 | 已有证据（非真人） |
 | 两个 worktree/分支并行开发，合并后测试通过 | `C:\Users\16999\ddl-ics`、`C:\Users\16999\ddl-stats`；合并提交 `a174dd8`、`7343de2` | 完成 |
 | 100 字反思 | `docs/L5-REFLECTION.md` | 完成 |
 
@@ -55,7 +55,7 @@
 | 作业要求 | 当前实现 / 证据 | 状态 |
 | --- | --- | --- |
 | 推到 GitCode 或习惯平台，配置 PR 自动检查 | 本机没有 GitCode/GitHub 凭据，使用 `file:///C:/Users/16999/ddl-radar-remote.git` 本地 bare remote + `scripts/pr-check.ps1`；CI 定义在 `.github/workflows/ci.yml`；课程 PDF 第 9 页也说明 GitCode 流水线不可用，可用本地命令回退 | 已有本地证据（非真实平台链接） |
-| PR 检查先失败后通过 | `screenshots/l6-pr-check.png`；`docs/evidence/pr-check-failed.txt`、`pr-check.txt` | 完成 |
+| PR 检查先失败后通过 | 历史失败/通过：`screenshots/l6-pr-check.png`、`docs/evidence/pr-check-failed.txt`、`pr-check.txt`；本次在 `demo/pr-check-final` 上复跑：`artifacts/l6-final-pr-check.txt` → **155 passed**，**PR CHECK PASSED** | 完成 |
 | 约 300 字课程总结 | `docs/L6-SUMMARY.md`；已更新到 v0–L7 阶段 | 完成 |
 | 可选项目说明 | `docs/PROJECT-INTRODUCTION.md` | 完成 |
 
@@ -71,6 +71,6 @@
 
 ## 之前已有证据与更严格要求
 
-1. **L5 同学安装**：之前已经做过干净项目安装验收，证据是 `screenshots/l5-kit-install.png` 和 `docs/evidence/l5-kit-reinstall.txt`；它是 `ddl-kit-test` 验收环境，不是一位真人同学。如果老师明确要求真人，仍需找同学按 README 重做并截图。
-2. **L6 平台推送**：之前已经做过本地 bare remote、`demo/pr-check` 分支和先失败后通过的 PR 检查，证据是 `screenshots/l6-pr-check.png`、`docs/evidence/pr-check-failed.txt`、`pr-check.txt`；它不是 GitCode/GitHub 网页链接。若老师要求平台 URL，需要登录后推送。
+1. **L5 同学安装**：最新一次在 `ddl-kit-final` 干净项目按 README 安装、跑通 155 项测试，并在 build 会话自动触发 `skill:add-feature`（`artifacts/l5-final-trigger-build.jsonl`）；历史触发证据是 `screenshots/l5-kit-install.png`、`docs/evidence/l5-kit-install-trigger.jsonl` 和 `l5-kit-reinstall.txt`。它是干净项目验收环境，不是一位真人同学。如果老师明确要求真人，仍需找同学按 README 重做并截图。
+2. **L6 平台推送**：本次已推送 `demo/pr-check-final` 到本地 bare remote 并复跑 PR 检查：`artifacts/l6-final-pr-check.txt` → 155 passed，`PR CHECK PASSED`；历史证据是 `screenshots/l6-pr-check.png`、`docs/evidence/pr-check-failed.txt`、`pr-check.txt`。它仍不是 GitCode/GitHub 网页链接；若老师要求平台 URL，需要登录后推送。
 3. **L7 docx Skill 当前位置**：第三方 OOXML 整包不放进应用源码；评测时安装路径为 `.agents/skills/docx`，现在同时归档到 `C:\Users\16999\ddl-tools\docx-skill` 并安装到全局 `C:\Users\16999\.config\opencode\skills\docx`。如果老师要求项目目录内可见，可恢复 `.agents/skills/docx`，但会增加仓库体积。
