@@ -231,31 +231,40 @@ def build_l6():
     cover(doc, "L6", "上线自动化与总复盘", "把项目推送到远程，配置 PR 检查，并复盘完整开发周期")
     h(doc, "一、作业要求与完成情况")
     table(doc, [
-        ("远程仓库", "file:///C:/Users/16999/ddl-radar-remote.git（本地 bare remote 回退）"),
+        ("远程仓库", "https://github.com/anzhihaha/ddl-radar（Public）"),
         ("PR 分支", "demo/pr-check-final"),
-        ("PR 检查", "scripts/pr-check.ps1：空白检查 + 155 项测试"),
-        ("平台流水线", ".github/workflows/ci.yml（pull_request 自动跑 pytest）"),
+        ("Pull Request", "https://github.com/anzhihaha/ddl-radar/pull/1"),
+        ("GitHub Actions", "PR Check：completed / success"),
+        ("本地检查", "scripts/pr-check.ps1：空白检查 + 155 项测试"),
         ("课程总结", "docs/L6-SUMMARY.md"),
         ("项目说明", "docs/PROJECT-INTRODUCTION.md"),
     ])
-    para(doc, "本机没有 GitCode/GitHub 账号凭据；课程 PDF 也说明了 GitCode 流水线不可用时的本地命令回退方案。本材料使用本地 bare remote 和真实本地 PR 检查，不把本地路径说成真实的 GitCode/GitHub 链接。")
+    para(doc, "2026-12-06 已将项目推送到公开 GitHub 仓库，并用分支 demo/pr-check-final 创建了真实 Pull Request。GitHub Actions 的 PR Check 在提交 8754e99 上完成并通过；本地 scripts/pr-check.ps1 也复跑通过。")
 
     h(doc, "二、远程仓库与 PR 检查")
     para(doc, "实际操作：")
-    code(doc, """git push local master
+    code(doc, """git remote add origin https://github.com/anzhihaha/ddl-radar.git
+git push -u origin master
 git checkout -b demo/pr-check-final
 git add docs/PR-CHECK-FINAL.md
 git commit -m "docs: add final PR check note"
-git push local demo/pr-check-final
+git push -u origin demo/pr-check-final
+# GitHub: 创建 Pull Request #1（demo/pr-check-final → master）
 powershell -File .\\scripts\\pr-check.ps1 -Base master -Head demo/pr-check-final""")
-    para(doc, "PR 检查原始结果（节选）：")
+    para(doc, "GitHub Actions 的 PR 检查结果：")
+    code(doc, """Workflow: PR Check
+Commit: 8754e99
+Status: completed
+Conclusion: success
+Run: https://github.com/anzhihaha/ddl-radar/actions/runs/47644259597""")
+    para(doc, "本地 PR 检查结果（节选）：")
     code(doc, """[1/3] changed files
  ... docs/PR-CHECK-FINAL.md
 [2/3] whitespace check
 [3/3] full test suite
 155 passed in 15.41s
 PR CHECK PASSED""")
-    image(doc, SC / "l6-pr-check.png", "图 1：历史 PR 检查从空白错误到通过（当时 32 passed；本次 155 passed）", 5.0)
+    image(doc, SC / "l6-pr-check.png", "图 1：历史本地 PR 检查从空白错误到通过（当时 32 passed；本次本地 155 passed、GitHub Actions 通过）", 5.0)
 
     h(doc, "三、约 300 字课程总结")
     summary = (ROOT / "docs" / "L6-SUMMARY.md").read_text(encoding="utf-8")
@@ -270,11 +279,13 @@ PR CHECK PASSED""")
             para(doc, line.replace("```text", "").replace("```", ""), size=9)
 
     h(doc, "五、测试、提交记录与交付清单")
-    code(doc, "python -m pytest -q\n155 passed in 15.41s\n\nPR CHECK PASSED")
+    code(doc, "python -m pytest -q\n155 passed in 15.41s\n\nGitHub Actions PR Check\ncompleted / success")
     para(doc, "当前完整测试为 155 passed；浏览器 E2E 9/9 复跑通过。")
     table(doc, [
         ("Word / PDF", "DDL-Radar-L6提交材料.docx / .pdf"),
-        ("远程链接", "file:///C:/Users/16999/ddl-radar-remote.git"),
+        ("GitHub 仓库", "https://github.com/anzhihaha/ddl-radar"),
+        ("Pull Request", "https://github.com/anzhihaha/ddl-radar/pull/1"),
+        ("Actions 运行", "https://github.com/anzhihaha/ddl-radar/actions/runs/47644259597"),
         ("PR 分支", "demo/pr-check-final"),
         ("PR 检查截图", "screenshots/l6-pr-check.png"),
         ("课程总结", "docs/L6-SUMMARY.md"),

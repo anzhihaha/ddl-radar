@@ -70,6 +70,8 @@ with ZipFile(l6, "w", ZIP_DEFLATED) as z:
         "artifacts/l6-final-pr-check.txt",
         "artifacts/l6-final-remote.txt",
         "artifacts/l6-final-branch.txt",
+        "artifacts/l6-github-evidence.txt",
+        "artifacts/l6-github-evidence.json",
     ):
         add(z, ROOT / name, "evidence/" + Path(name).name)
     for name in (
@@ -95,12 +97,13 @@ with ZipFile(l6, "w", ZIP_DEFLATED) as z:
         "DDL Radar L6 提交材料\n"
         "===================\n"
         "1. DDL-Radar-L6提交材料.docx / .pdf：作业报告。\n"
-        "2. evidence/l6-final-pr-check.txt：本次 PR 检查输出，155 passed，PR CHECK PASSED。\n"
-        "3. evidence/l6-final-remote.txt：本地 bare remote 地址。\n"
-        "4. evidence/l6-final-branch.txt：PR 分支和 worktree 分支。\n"
+        "2. evidence/l6-github-evidence.txt / .json：GitHub 仓库、PR 和 Actions 结果。\n"
+        "3. evidence/l6-final-pr-check.txt：本地 PR 检查输出，155 passed，PR CHECK PASSED。\n"
+        "4. evidence/l6-final-remote.txt、l6-final-branch.txt：远程和分支记录。\n"
         "5. source/：CI 定义、PR 检查脚本和项目规则。\n\n"
-        "说明：本机没有 GitCode/GitHub 账号凭据，使用课程允许的本地 bare remote "
-        "和 scripts/pr-check.ps1 回退；这不是平台网页 PR 链接。\n",
+        "真实平台链接：https://github.com/anzhihaha/ddl-radar\n"
+        "Pull Request：https://github.com/anzhihaha/ddl-radar/pull/1\n"
+        "Actions：https://github.com/anzhihaha/ddl-radar/actions/runs/47644259597\n",
     )
 
 for p in (l5, l6):
