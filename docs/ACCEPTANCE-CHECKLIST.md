@@ -47,10 +47,10 @@
 | --- | --- | --- | --- |
 | D1 | 新 aieval 评分包 | 代码与测试变化后，旧包的 `package_hash` 已不匹配，必须重新打包和评判 | 未验证 |
 | D2 | L5 真人同学安装 | 当前证据是 `ddl-kit-test` 干净项目验收，不是真人同学 | 未验证 |
-| D3 | L6 GitCode/GitHub 平台 PR | 当前只有本地 bare remote 和本地 PR 检查，没有平台账号凭据 | 未验证 |
+| D3 | L6 GitCode/GitHub 平台 PR | 已推送到 `https://github.com/anzhihaha/ddl-radar`，真实 PR `#1` 的 GitHub Actions PR Check 通过 | 通过 |
 | D4 | 非本机浏览器 | 浏览器路径已自动探测，但本次只在 Edge 上实际运行 | 部分验证 |
 
 ## 当前结论
 
 **代码分层、纯逻辑单测、HTTP/浏览器 E2E、数据库故障处理和文档均通过。**
-需要外部条件或重新评估的项集中在 D1–D4，不影响应用本身运行。
+需要外部条件或重新评估的项集中在 D1、D2、D4，不影响应用本身运行；D3 已用真实 GitHub 仓库和 PR 完成。
