@@ -57,6 +57,13 @@ def cover(doc, lesson, title, subtitle):
     r.font.size = Pt(10)
     r.font.color.rgb = RGBColor(0x77, 0x7F, 0x88)
     east_asian(r)
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.paragraph_format.space_before = Pt(30)
+    r = p.add_run("姓名：____________    学号：____________    班级：____________")
+    r.font.size = Pt(10)
+    r.font.color.rgb = RGBColor(0x55, 0x5F, 0x68)
+    east_asian(r)
     doc.add_page_break()
 
 
